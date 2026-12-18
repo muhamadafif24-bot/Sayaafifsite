@@ -1,0 +1,2627 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#14644f">
+  <title>Nusantara Mini — Diorama AR Bentang Alam</title>
+  <link rel="icon" href="data:,">
+  <style>
+:root { --ink:#17332c; --soft:#587068; --paper:rgba(255,255,255,.95); --leaf:#14805f; --sea:#1f78c1; --sun:#ffc533; --warm:#ee6c35; --danger:#c93b35; --shadow:0 8px 28px rgba(18,55,70,.2);
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px); }
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+[hidden] { display:none !important; }
+html, body { width:100%; height:100%; overflow:hidden; overscroll-behavior:none; }
+body { font-family:"Nunito","Baloo 2",ui-rounded,"Segoe UI",Roboto,system-ui,sans-serif; color:var(--ink);
+  background:radial-gradient(120% 90% at 50% 8%,#fdfcf2 0%,#cdeaf7 45%,#86bdd8 100%); }
+button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; }
+button:focus-visible, input:focus-visible { outline:3px solid var(--sun); outline-offset:2px; }
+#gl, #cam, #ui, #gesture, #labels { position:fixed; inset:0; width:100%; height:100%; }
+#cam { object-fit:cover; display:none; background:#000; }
+#gl { display:block; }
+#ui { user-select:none; -webkit-user-select:none; }
+#gesture { touch-action:none; cursor:grab; }
+#gesture:active { cursor:grabbing; }
+#labels { pointer-events:none; overflow:hidden; }
+
+.tag, .spot { position:absolute; left:0; top:0; pointer-events:auto; will-change:transform; transition:opacity .2s; }
+.tag { white-space:nowrap; background:var(--paper); border-radius:30px; padding:4px 11px 4px 7px; font-weight:800; font-size:12.5px; box-shadow:0 3px 10px rgba(0,30,40,.28); border:2px solid #fff; }
+.tag::after { content:""; position:absolute; left:50%; bottom:-9px; width:2px; height:8px; background:#fff; }
+.tag.sel { background:var(--sun); }
+.spot { width:34px; height:34px; border-radius:50%; background:#fff; border:3px solid var(--warm); font-size:17px; line-height:28px; text-align:center; box-shadow:0 3px 10px rgba(0,30,40,.35); }
+.spot em { position:absolute; left:50%; top:36px; transform:translateX(-50%); font-family:inherit; font-size:11.5px; font-weight:800; line-height:1.2; font-style:normal; white-space:nowrap; background:var(--ink); color:#fff; border-radius:8px; padding:3px 7px; opacity:0; pointer-events:none; }
+.spot:hover em, .spot.sel em { opacity:1; }
+.spot.seen { border-color:var(--leaf); }
+.spot.sel { background:var(--sun); border-color:#fff; z-index:3; }
+.spot.small { width:15px; height:15px; border-width:2px; background:var(--warm); border-color:#fff; font-size:0; }
+.spot.small.seen { background:var(--leaf); }
+.spot.small::before { content:""; position:absolute; inset:-9px; }
+.off { opacity:0; visibility:hidden; pointer-events:none !important; }
+
+.box { background:var(--paper); border-radius:22px; box-shadow:var(--shadow); }
+#top { position:fixed; left:10px; right:10px; top:calc(8px + var(--safe-t)); display:flex; align-items:center; gap:8px; pointer-events:none; }
+#top > * { pointer-events:auto; }
+.brand { display:flex; align-items:center; gap:9px; background:var(--paper); padding:7px 15px 7px 9px; border-radius:40px; box-shadow:var(--shadow); margin-right:auto; min-width:0; }
+.logo { font-size:24px; }
+.brand h1 { font-size:16px; line-height:1.1; color:var(--leaf); white-space:nowrap; }
+.brand p { font-size:11px; color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pill, .round { background:var(--paper); box-shadow:var(--shadow); height:42px; border-radius:42px; display:flex; align-items:center; justify-content:center; font-weight:800; }
+.pill { padding:0 12px; gap:4px; font-size:14px; white-space:nowrap; }
+.round { width:42px; font-size:19px; flex:none; }
+#chips { position:fixed; left:0; right:0; top:calc(62px + var(--safe-t)); display:flex; gap:7px; overflow-x:auto; padding:4px 10px 8px; scrollbar-width:none; }
+#chips::-webkit-scrollbar { display:none; }
+#chips button { flex:none; background:var(--paper); border-radius:30px; padding:8px 13px; font-weight:800; font-size:13px; box-shadow:0 3px 10px rgba(18,55,70,.16); }
+#chips button:first-child { margin-left:auto; } #chips button:last-child { margin-right:auto; }
+#chips button.on { background:var(--leaf); color:#fff; }
+#tools { position:fixed; right:10px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:6px; }
+#tools button, #arbar .row > button:not(.btn) { width:42px; height:42px; border-radius:14px; background:var(--paper); box-shadow:0 3px 10px rgba(18,55,70,.2); font-weight:900; font-size:19px; }
+#tools button[data-cam=spin] { font-size:12.5px; }
+#tools button.on { background:var(--sea); color:#fff; }
+#modes { position:fixed; left:50%; bottom:calc(10px + var(--safe-b)); transform:translateX(-50%); display:flex; gap:5px; background:var(--paper); padding:6px; border-radius:26px; box-shadow:var(--shadow); width:max-content; max-width:calc(100% - 16px); }
+#modes button { display:flex; align-items:center; gap:6px; padding:10px 18px; border-radius:20px; font-weight:800; font-size:14px; white-space:nowrap; }
+#modes button span { font-size:19px; }
+#modes button.on { background:#dff3ea; color:#0c5c43; }
+#modes button.ar { background:var(--warm); color:#fff; }
+#layers { position:fixed; right:60px; top:calc(112px + var(--safe-t)); padding:14px 16px; display:flex; flex-direction:column; gap:10px; z-index:6; font-size:14px; font-weight:700; }
+#layers h2 { font-size:15px; }
+#layers label { display:flex; gap:9px; align-items:center; cursor:pointer; }
+#layers input { width:20px; height:20px; accent-color:var(--leaf); }
+#legend { position:fixed; left:10px; bottom:calc(90px + var(--safe-b)); padding:11px 13px; width:180px; font-size:12px; }
+#legend .grad { height:12px; border-radius:8px; margin:6px 0 2px; background:linear-gradient(90deg,#f2ede6,#8c5738,#d99147,#f5db73,#9ecc5c,#5ca84d,#9ed4d9,#144073); }
+#legend .ends { display:flex; justify-content:space-between; font-weight:800; }
+#legend small { color:var(--soft); display:block; margin-top:4px; line-height:1.3; }
+
+.btn { background:var(--leaf); color:#fff; border-radius:16px; padding:11px 17px; font-weight:800; font-size:14.5px; min-height:44px; }
+.btn.alt { background:var(--sea); } .btn.warm { background:var(--warm); } .btn.danger { background:var(--danger); }
+.btn.ghost { background:#e6f1ed; color:var(--ink); }
+.btn:disabled { opacity:.45; cursor:default; }
+.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:center; }
+
+#panel { position:fixed; right:12px; top:calc(116px + var(--safe-t)); bottom:calc(88px + var(--safe-b)); width:370px; overflow-y:auto; padding:16px; z-index:5; overscroll-behavior:contain; }
+#panel .head { display:flex; gap:11px; align-items:center; margin-bottom:10px; }
+#panel .ico { font-size:30px; background:#fff1cc; border-radius:16px; width:52px; height:52px; display:flex; align-items:center; justify-content:center; flex:none; }
+#panel h2 { font-size:19px; line-height:1.2; flex:1; }
+#panel .close { width:40px; height:40px; border-radius:50%; background:#eaf1ef; font-weight:900; flex:none; align-self:flex-start; }
+.tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+.tags span { font-size:11.5px; font-weight:800; background:#dff3ea; color:#0c5c43; border-radius:20px; padding:2px 9px; }
+.tags span + span { background:#e2effb; color:#155a93; }
+#mini { width:100%; aspect-ratio:16/9; border-radius:16px; display:block; background:#bfe0f5; }
+.cap { font-size:11px; color:var(--soft); text-align:center; margin:3px 0 8px; }
+#panel h3 { font-size:13.5px; margin:12px 0 3px; color:var(--leaf); }
+#panel p, #panel li { font-size:14.5px; line-height:1.55; }
+#panel ul { padding-left:20px; }
+.fact { background:#fff6da; border-radius:14px; padding:10px 12px; margin-top:12px; }
+.fact h3 { margin-top:0 !important; color:#8a5b00 !important; }
+.list { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:6px; }
+.list button { text-align:left; background:#eef6f3; border-radius:13px; padding:9px 10px; font-weight:800; font-size:12.5px; display:flex; gap:7px; align-items:center; }
+#panel .row { margin-top:14px; justify-content:flex-start; }
+
+#card { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(88px + var(--safe-b)); width:min(620px,calc(100% - 20px)); max-height:52vh; overflow-y:auto; padding:15px 17px; z-index:4; }
+#card .meta { display:flex; justify-content:space-between; font-size:12px; font-weight:800; color:var(--soft); }
+#card h2 { font-size:17px; margin:3px 0 5px; line-height:1.35; }
+#card p { font-size:14.5px; line-height:1.5; margin-bottom:7px; }
+#card .row { margin-top:9px; justify-content:flex-end; }
+.bar { height:7px; background:#e2ebe8; border-radius:9px; margin:5px 0 8px; overflow:hidden; }
+.bar i { display:block; height:100%; background:var(--leaf); }
+.opts { display:flex; flex-direction:column; gap:7px; margin-top:7px; }
+.opts button { text-align:left; border:2px solid #cfe0da; border-radius:14px; padding:10px 13px; font-weight:700; font-size:14px; min-height:44px; }
+.opts button.good { background:#d8f3dc; border-color:#2e8b4f; }
+.opts button.bad { background:#fde0dc; border-color:var(--danger); }
+.opts button:disabled { cursor:default; color:var(--ink); }
+.stars { font-size:36px; text-align:center; letter-spacing:6px; }
+
+#arbar { position:fixed; left:8px; right:8px; bottom:calc(10px + var(--safe-b)); display:flex; flex-direction:column; gap:8px; align-items:center; z-index:3; pointer-events:none; }
+#arbar > * > *, #armsg { pointer-events:auto; }
+#armsg { background:rgba(12,35,30,.82); color:#fff; border-radius:16px; padding:9px 15px; font-size:13.5px; font-weight:700; text-align:center; max-width:520px; }
+#arbar .row.sizes > button:not(.btn) { width:auto; height:36px; background:var(--paper); border-radius:20px; padding:0 12px; font-weight:800; font-size:13px; white-space:nowrap; }
+#arbar .row.sizes > button.on:not(.btn) { background:var(--sun); }
+#arSize { background:var(--paper); border-radius:20px; padding:7px 12px; font-size:13px; font-weight:800; }
+
+.modal { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(10,45,55,.38); z-index:10; padding:16px; }
+.welcome { max-width:520px; padding:24px 22px; text-align:center; max-height:100%; overflow-y:auto; }
+.welcome .big { font-size:52px; }
+.welcome h2 { font-size:21px; line-height:1.3; margin:5px 0 9px; color:var(--leaf); }
+.welcome p { font-size:14.5px; line-height:1.55; margin-bottom:13px; }
+.welcome .col { display:flex; flex-direction:column; gap:9px; }
+.welcome small { display:block; color:var(--soft); font-size:12px; line-height:1.4; }
+#toast { position:fixed; left:50%; top:calc(118px + var(--safe-t)); transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:14px; font-size:13.5px; font-weight:700; opacity:0; pointer-events:none; transition:opacity .25s; z-index:20; width:max-content; max-width:calc(100% - 24px); text-align:center; }
+#toast.show { opacity:1; }
+
+/* mode khusus */
+body.has-panel #legend, body.has-card #legend { display:none; }
+body.ar { background:#000; }
+body.ar.xr { background:transparent; }
+body.ar.xr #gl { visibility:hidden; }
+body.ar.cam #cam { display:block; }
+body.ar #chips, body.ar #tools, body.ar #modes, body.ar #legend, body.ar #btnHelp, body.ar .brand p { display:none; }
+body.ar #panel { bottom:calc(150px + var(--safe-b)); }
+body.ar.xr .camonly, body.ar.cam .xronly, body.ar.cam #arPlace { display:none; }
+
+@media (max-width:760px) {
+  .tag { font-size:11px; padding:3px 8px 3px 5px; }
+  .brand { padding-right:10px; } .brand h1 { font-size:14px; } .brand p { display:none; } .logo { font-size:20px; }
+  #top { gap:6px; }
+  #modes { width:calc(100% - 16px); justify-content:space-between; }
+  #modes button { flex:1; flex-direction:column; gap:1px; padding:7px 4px; font-size:11.5px; justify-content:center; }
+  #tools { top:auto; transform:none; bottom:calc(92px + var(--safe-b)); right:8px; }
+  #tools button { width:38px; height:38px; }
+  #tools button[data-cam=up], #tools button[data-cam=down] { display:none; }
+  body.has-card #tools, body.has-panel #tools { display:none; }
+  #layers { right:10px; top:calc(58px + var(--safe-t)); }
+  #panel, body.ar #panel { left:0; right:0; width:auto; top:auto; bottom:0; height:58vh; border-radius:24px 24px 0 0; padding-bottom:calc(20px + var(--safe-b)); }
+  body.ar #panel { height:50vh; }
+  #card { max-height:46vh; }
+  #mini { max-height:22vh; object-fit:cover; }
+}
+@media (max-height:520px) and (min-width:600px) {
+  #chips { top:calc(56px + var(--safe-t)); }
+  #tools { flex-direction:row; flex-wrap:wrap; width:90px; top:56%; }
+  #panel { top:8px; bottom:8px; width:340px; z-index:7; }
+  #card { max-height:60vh; bottom:calc(74px + var(--safe-b)); }
+  #modes button { padding:6px 14px; }
+}
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="gl" aria-label="Diorama peta tiga dimensi"></canvas>
+
+  <div id="ui">
+    <div id="gesture"></div>
+    <div id="labels"></div>
+
+    <header id="top">
+      <div class="brand"><span class="logo">🗺️</span>
+        <div><h1>Nusantara Mini</h1><p>Bentang Alam &amp; Kegiatan Ekonomi</p></div></div>
+      <div id="progress" class="pill" title="Kegiatan yang sudah kamu temukan">⭐ <b>0</b></div>
+      <button id="btnLayers" class="round" aria-label="Tampilan peta">🧩</button>
+      <button id="btnHelp" class="round" aria-label="Bantuan">❔</button>
+    </header>
+    <nav id="chips" aria-label="Pilih wilayah"></nav>
+
+    <div id="tools" aria-label="Kontrol kamera">
+      <button data-cam="in" aria-label="Perbesar">＋</button>
+      <button data-cam="out" aria-label="Perkecil">－</button>
+      <button data-cam="left" aria-label="Putar ke kiri">⟲</button>
+      <button data-cam="right" aria-label="Putar ke kanan">⟳</button>
+      <button data-cam="up" aria-label="Lihat dari atas">⤒</button>
+      <button data-cam="down" aria-label="Lihat dari samping">⤓</button>
+      <button data-cam="spin" aria-label="Putar otomatis 360 derajat">360°</button>
+      <button data-cam="home" aria-label="Tampilan awal">⌂</button>
+    </div>
+
+    <div id="layers" class="box" hidden>
+      <h2>Tampilan peta</h2>
+      <label><input type="checkbox" id="optLabel" checked> Nama bentang alam</label>
+      <label><input type="checkbox" id="optSpot" checked> Titik kegiatan ekonomi</label>
+      <label><input type="checkbox" id="optContour" checked> Garis kontur</label>
+      <label><input type="checkbox" id="optElev"> Warna ketinggian</label>
+      <button id="btnGLB" class="btn ghost">⬇️ Unduh model 3D (GLB)</button>
+    </div>
+    <div id="legend" class="box" hidden>
+      <b>Ketinggian</b>
+      <div class="grad"></div>
+      <div class="ends"><span>Gunung</span><span>Laut dalam</span></div>
+      <small>Skala ilustrasi. Garis kontur menghubungkan tempat yang sama tinggi.</small>
+    </div>
+
+    <nav id="modes" aria-label="Mode">
+      <button data-mode="explore" class="on"><span>🧭</span>Jelajah</button>
+      <button data-mode="tour"><span>🎓</span>Belajar</button>
+      <button data-mode="quiz"><span>🏆</span>Kuis</button>
+      <button id="btnAR" class="ar"><span>📱</span>Mulai AR</button>
+    </nav>
+
+    <aside id="panel" class="box" hidden aria-live="polite"></aside>
+    <section id="card" class="box" hidden aria-live="polite"></section>
+
+    <div id="arbar" hidden>
+      <div id="armsg"></div>
+      <div class="row">
+        <button id="arPlace" class="btn">📍 Letakkan di sini</button>
+        <button data-ar="smaller" aria-label="Perkecil diorama">－</button>
+        <button data-ar="bigger" aria-label="Perbesar diorama">＋</button>
+        <button data-ar="left" aria-label="Putar kiri">⟲</button>
+        <button data-ar="right" aria-label="Putar kanan">⟳</button>
+        <button data-ar="up" class="camonly" aria-label="Miringkan ke atas">⤒</button>
+        <button data-ar="down" class="camonly" aria-label="Miringkan ke bawah">⤓</button>
+        <button id="arExit" class="btn danger">✕ Keluar AR</button>
+      </div>
+      <div class="row sizes xronly">
+        <button data-size="0.35">Buku</button><button data-size="0.6" class="on">Meja</button><button data-size="1.2">Meja besar</button><button data-size="2.5">Lantai</button>
+        <span id="arSize">60 cm</span>
+      </div>
+    </div>
+
+    <div id="sheet" class="modal" hidden></div>
+    <div id="toast" role="status"></div>
+
+    <div id="start" class="modal">
+      <div class="box welcome">
+        <div class="big">🏝️</div>
+        <h2>Mengenal Bentang Alam dan Kegiatan Ekonomi Masyarakat Indonesia</h2>
+        <p>Media belajar IPAS. Putar petanya, ketuk gambar kecil, dan temukan pekerjaan warga di setiap wilayah.</p>
+        <p id="loading">⏳ Sedang menyusun diorama…</p>
+        <div class="row">
+          <button id="goExplore" class="btn" disabled>🧭 Mulai Jelajah</button>
+          <button id="goTour" class="btn alt" disabled>🎓 Belajar Terpandu</button>
+          <button id="goAR" class="btn warm" disabled>📱 Start AR</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+/* math.js — fungsi matematika 3D (matriks 4x4 kolom-mayor), noise, dan util */
+(function (D) {
+  'use strict';
+  const M = {};
+  M.identity = () => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  M.mul = (a, b) => {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    return o;
+  };
+  M.perspective = (fovy, aspect, near, far) => {
+    const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+  };
+  M.ortho = (l, r, b, t, n, f) => new Float32Array([
+    2/(r-l),0,0,0, 0,2/(t-b),0,0, 0,0,-2/(f-n),0,
+    -(r+l)/(r-l), -(t+b)/(t-b), -(f+n)/(f-n), 1]);
+  const sub = (a,b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+  const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const norm = a => { const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l,a[1]/l,a[2]/l]; };
+  M.lookAt = (eye, tgt, up) => {
+    const z = norm(sub(eye, tgt)), x = norm(cross(up, z)), y = cross(z, x);
+    return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+      -dot(x,eye), -dot(y,eye), -dot(z,eye), 1]);
+  };
+  /* translasi * rotasiY * skala */
+  M.trs = (tx, ty, tz, yaw, s) => {
+    const c = Math.cos(yaw || 0), n = Math.sin(yaw || 0); s = s === undefined ? 1 : s;
+    return new Float32Array([c*s,0,-n*s,0, 0,s,0,0, n*s,0,c*s,0, tx,ty,tz,1]);
+  };
+  M.invert = m => {
+    const o = new Float32Array(16);
+    const [a00,a01,a02,a03,a10,a11,a12,a13,a20,a21,a22,a23,a30,a31,a32,a33] = m;
+    const b00=a00*a11-a01*a10, b01=a00*a12-a02*a10, b02=a00*a13-a03*a10, b03=a01*a12-a02*a11,
+      b04=a01*a13-a03*a11, b05=a02*a13-a03*a12, b06=a20*a31-a21*a30, b07=a20*a32-a22*a30,
+      b08=a20*a33-a23*a30, b09=a21*a32-a22*a31, b10=a21*a33-a23*a31, b11=a22*a33-a23*a32;
+    let det = b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06;
+    if (!det) return M.identity();
+    det = 1/det;
+    o[0]=(a11*b11-a12*b10+a13*b09)*det; o[1]=(a02*b10-a01*b11-a03*b09)*det;
+    o[2]=(a31*b05-a32*b04+a33*b03)*det; o[3]=(a22*b04-a21*b05-a23*b03)*det;
+    o[4]=(a12*b08-a10*b11-a13*b07)*det; o[5]=(a00*b11-a02*b08+a03*b07)*det;
+    o[6]=(a32*b02-a30*b05-a33*b01)*det; o[7]=(a20*b05-a22*b02+a23*b01)*det;
+    o[8]=(a10*b10-a11*b08+a13*b06)*det; o[9]=(a01*b08-a00*b10-a03*b06)*det;
+    o[10]=(a30*b04-a31*b02+a33*b00)*det; o[11]=(a21*b02-a20*b04-a23*b00)*det;
+    o[12]=(a11*b07-a10*b09-a12*b06)*det; o[13]=(a00*b09-a01*b07+a02*b06)*det;
+    o[14]=(a31*b01-a30*b03-a32*b00)*det; o[15]=(a20*b03-a21*b01+a22*b00)*det;
+    return o;
+  };
+  M.transform = (m, p) => {
+    const x=p[0], y=p[1], z=p[2];
+    const w = m[3]*x+m[7]*y+m[11]*z+m[15];
+    return [(m[0]*x+m[4]*y+m[8]*z+m[12])/w, (m[1]*x+m[5]*y+m[9]*z+m[13])/w,
+            (m[2]*x+m[6]*y+m[10]*z+m[14])/w, w];
+  };
+
+  const U = {};
+  U.clamp = (v,a,b) => v < a ? a : v > b ? b : v;
+  U.lerp = (a,b,t) => a + (b-a)*t;
+  U.smooth = (a,b,v) => { const t = U.clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); };
+  U.rng = seed => () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const hash = (x,y) => { const s = Math.sin(x*127.1 + y*311.7) * 43758.5453; return s - Math.floor(s); };
+  U.noise = (x,y) => {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x-ix, fy = y-iy;
+    const u = fx*fx*(3-2*fx), v = fy*fy*(3-2*fy);
+    return U.lerp(U.lerp(hash(ix,iy), hash(ix+1,iy), u), U.lerp(hash(ix,iy+1), hash(ix+1,iy+1), u), v) * 2 - 1;
+  };
+  U.fbm = (x,y) => U.noise(x,y)*0.6 + U.noise(x*2.1+5,y*2.1+9)*0.28 + U.noise(x*4.3+17,y*4.3+3)*0.12;
+  U.hex = h => [((h>>16)&255)/255, ((h>>8)&255)/255, (h&255)/255];
+  U.mix = (a,b,t) => [U.lerp(a[0],b[0],t), U.lerp(a[1],b[1],t), U.lerp(a[2],b[2],t)];
+
+  D.M = M; D.U = U; D.V = { sub, cross, dot, norm };
+})(window.D = window.D || {});
+</script>
+  <script>
+/* geometry.js — pembangun model 3D low-poly prosedural.
+   Format vertex (16 float): posisi3, normal3, warna3, pivot3, anim4(amplitudo, kecepatan, fase, yaw)
+   amplitudo > 0 : ayunan (lengan/kaki) mengelilingi pivot; amplitudo < 0 : naik-turun (mengapung). */
+(function (D) {
+  'use strict';
+  const { U, V } = D;
+  const col = c => typeof c === 'number' ? U.hex(c) : c;
+
+  class Builder {
+    constructor(lod) {
+      this.data = [];
+      this.lod = lod || 0;            // 1 = versi ringan untuk ekspor GLB
+      this.t = { x:0, y:0, z:0, yaw:0, s:1, c:1, n:0 };
+      this.stack = [];
+      this.anim = null;
+    }
+    get count() { return this.data.length / 16; }
+    push(x, y, z, yaw, s) {
+      const p = this.t, o = this._p([x, y, z]);
+      this.stack.push(p);
+      const ny = p.yaw + (yaw || 0);
+      this.t = { x:o[0], y:o[1], z:o[2], yaw:ny, s:p.s*(s || 1), c:Math.cos(ny), n:Math.sin(ny) };
+      return this;
+    }
+    pop() { this.t = this.stack.pop(); return this; }
+    _p(v) {
+      const t = this.t;
+      return [t.x + t.s*(t.c*v[0] + t.n*v[2]), t.y + t.s*v[1], t.z + t.s*(-t.n*v[0] + t.c*v[2])];
+    }
+    _n(v) { const t = this.t; return [t.c*v[0] + t.n*v[2], v[1], -t.n*v[0] + t.c*v[2]]; }
+    /* semua vertex di dalam fn akan bergerak */
+    swing(pivot, amp, speed, phase, fn) {
+      const old = this.anim;
+      this.anim = [...this._p(pivot), amp, speed, phase, this.t.yaw];
+      fn(); this.anim = old; return this;
+    }
+    bob(amp, speed, phase, fn) {
+      const old = this.anim;
+      this.anim = [0,0,0, -amp*this.t.s, speed, phase, 0];
+      fn(); this.anim = old; return this;
+    }
+    _v(p, n, c) {
+      const a = this.anim;
+      this.data.push(p[0],p[1],p[2], n[0],n[1],n[2], c[0],c[1],c[2]);
+      if (a) this.data.push(a[0],a[1],a[2],a[3],a[4],a[5],a[6]);
+      else this.data.push(0,0,0,0,0,0,0);
+    }
+    tri(a, b, c, color, na, nb, nc) {
+      const A = this._p(a), B = this._p(b), C = this._p(c), k = col(color);
+      if (na) { this._v(A,this._n(na),k); this._v(B,this._n(nb),k); this._v(C,this._n(nc),k); }
+      else { const n = V.norm(V.cross(V.sub(B,A), V.sub(C,A))); this._v(A,n,k); this._v(B,n,k); this._v(C,n,k); }
+    }
+    quad(a, b, c, d, color) { this.tri(a,b,c,color); this.tri(a,c,d,color); }
+    /* kotak: (x,z) pusat, y = alas */
+    box(x, y, z, w, h, d, color, top) {
+      const x0=x-w/2, x1=x+w/2, y0=y, y1=y+h, z0=z-d/2, z1=z+d/2;
+      this.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],color);
+      this.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],color);
+      this.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],color);
+      this.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],color);
+      this.quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],top === undefined ? color : top);
+      if (y0 > 0.001 || this.anim) this.quad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],color);
+    }
+    /* silinder / kerucut sepanjang dua titik */
+    beam(p0, p1, r0, r1, seg, color, caps) {
+      const dir = V.norm(V.sub(p1, p0));
+      const side = V.norm(V.cross(Math.abs(dir[1]) > 0.95 ? [1,0,0] : [0,1,0], dir));
+      const up = V.cross(dir, side);
+      if (this.lod) seg = Math.max(3, Math.round(seg * 0.65));
+      const ring = (p, r, i) => {
+        const a = i / seg * Math.PI * 2, c = Math.cos(a)*r, s = Math.sin(a)*r;
+        return [p[0]+side[0]*c+up[0]*s, p[1]+side[1]*c+up[1]*s, p[2]+side[2]*c+up[2]*s];
+      };
+      for (let i = 0; i < seg; i++) {
+        const a = ring(p0,r0,i), b = ring(p0,r0,i+1), c = ring(p1,r1,i+1), d = ring(p1,r1,i);
+        if (r1 < 1e-4) this.tri(a,b,p1,color);
+        else if (r0 < 1e-4) this.tri(p0,c,d,color);
+        else this.quad(a,b,c,d,color);
+        if (caps !== false) {
+          if (r1 > 1e-4) this.tri(p1,d,c,color);
+        }
+      }
+    }
+    cyl(x, y, z, rTop, rBot, h, seg, color, caps) { this.beam([x,y,z],[x,y+h,z],rBot,rTop,seg,color,caps); }
+    cone(x, y, z, r, h, seg, color) { this.beam([x,y,z],[x,y+h,z],r,0,seg,color,false); }
+    /* bola low-poly (ikosahedron) */
+    ball(x, y, z, rx, ry, rz, color, detail) {
+      const F = (detail && !this.lod) ? ICO1 : ICO0;
+      for (const f of F) {
+        const p = f.map(v => [x+v[0]*rx, y+v[1]*ry, z+v[2]*rz]);
+        const n = f.map(v => V.norm([v[0]/rx, v[1]/ry, v[2]/rz]));
+        this.tri(p[0],p[1],p[2],color,n[0],n[1],n[2]);
+      }
+    }
+    /* atap pelana, bubungan searah sumbu x */
+    gable(x, y, z, w, h, d, roof, wall) {
+      const x0=x-w/2, x1=x+w/2, z0=z-d/2, z1=z+d/2, t=y+h;
+      this.quad([x0,y,z1],[x1,y,z1],[x1,t,z],[x0,t,z],roof);
+      this.quad([x1,y,z0],[x0,y,z0],[x0,t,z],[x1,t,z],roof);
+      this.tri([x1,y,z1],[x1,y,z0],[x1,t,z],wall);
+      this.tri([x0,y,z0],[x0,y,z1],[x0,t,z],wall);
+    }
+    /* atap limas */
+    hip(x, y, z, w, h, d, roof) {
+      const x0=x-w/2, x1=x+w/2, z0=z-d/2, z1=z+d/2, t=y+h, r=Math.max(0,(w-d)/2);
+      const A=[x-r,t,z], B=[x+r,t,z];
+      this.quad([x0,y,z1],[x1,y,z1],B,A,roof);
+      this.quad([x1,y,z0],[x0,y,z0],A,B,roof);
+      this.tri([x1,y,z1],[x1,y,z0],B,roof);
+      this.tri([x0,y,z0],[x0,y,z1],A,roof);
+    }
+    array() { return new Float32Array(this.data); }
+  }
+
+  /* data ikosahedron */
+  const t = (1 + Math.sqrt(5)) / 2;
+  const P = [[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(V.norm);
+  const I = [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  const ICO0 = I.map(f => f.map(i => P[i]));
+  const ICO1 = [];
+  for (const [a,b,c] of ICO0) {
+    const m = (p,q) => V.norm([p[0]+q[0],p[1]+q[1],p[2]+q[2]]);
+    const ab=m(a,b), bc=m(b,c), ca=m(c,a);
+    ICO1.push([a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]);
+  }
+  D.Builder = Builder;
+})(window.D);
+</script>
+  <script>
+/* terrain.js — peta ketinggian (heightfield), sungai, danau, pantai, laut */
+(function (D) {
+  'use strict';
+  const { U, V } = D;
+  const { clamp, lerp, smooth, noise, fbm, hex, mix } = U;
+
+  const W = 12, Z = 9, BASE = -2.2, SEA = 0.02, LOW = 0.32;
+  const LAKE = { x:4.2, z:-3.2, rx:1.9, rz:1.35, y:1.35 };
+  const VOLC = { x:-7.4, z:-5.3, r:4.7, h:5.2 };
+  const RANGE = [[-0.4,-8.3,3.0,2.5],[2.2,-8.0,4.3,2.9],[5.3,-7.9,3.5,2.5],[7.9,-7.7,2.9,2.6],[10.7,-7.3,2.3,2.4]];
+  const HILLS = [[8.4,-4.4,1.3,2.3],[10.5,-2.4,1.5,2.2],[10.7,0.0,1.55,1.75],[-11.4,-1.0,0.9,2.0]];
+  /* zona diratakan: [x0,x1,z0,z1,tinggi,pinggiran] */
+  const FLAT = {
+    teh:      [-4.8,-2.4,-3.7,-2.4,1.60,0.35],
+    sapi:     [-4.2,-2.7,-5.2,-3.95,1.62,0.35],
+    sayur:    [-0.65,1.0,-3.25,-2.3,1.58,0.3],
+    kopi:     [-0.65,1.15,-5.15,-4.0,1.62,0.35],
+    kemah:    [-4.6,-3.2,-6.75,-5.65,1.95,0.5],
+    terasDasar:[-9.7,-5.2,-2.9,1.2,0.34,0.8],
+    sawah:    [-10.2,-3.7,1.35,3.05,0.31,0.4],
+    pasar:    [1.15,3.7,1.45,3.05,0.33,0.25],
+    desa:     [1.05,5.0,-0.35,1.45,0.34,0.3],
+    desaBarat:[-3.45,-2.1,1.5,3.0,0.31,0.25],
+    industri: [6.0,10.9,0.7,3.05,0.32,0.4],
+    garam:    [-11.7,-7.9,3.75,4.65,0.07,0.2],
+    pelabuhan:[5.9,11.9,3.0,4.75,0.2,0.25]
+  };
+  const coastZ = x => {
+    let c = 4.95 + 0.3*Math.sin(x*0.72) + 0.16*Math.sin(x*1.9+1);
+    c = lerp(c, 4.78, smooth(5.2,6.2,x));                 // dermaga pelabuhan lurus
+    c = lerp(c, 4.78, 1 - smooth(-8.2,-7.2,x));           // tambak garam
+    return c;
+  };
+
+  /* ---------- sungai (kurva Catmull-Rom) ---------- */
+  function spline(pts, step) {
+    const out = [];
+    for (let i = 0; i < pts.length-1; i++) {
+      const p0 = pts[Math.max(0,i-1)], p1 = pts[i], p2 = pts[i+1], p3 = pts[Math.min(pts.length-1,i+2)];
+      const n = Math.max(2, Math.ceil(Math.hypot(p2[0]-p1[0], p2[1]-p1[1]) / step));
+      for (let k = 0; k < n; k++) {
+        const t = k/n, t2 = t*t, t3 = t2*t;
+        const cr = j => 0.5*(2*p1[j] + (-p0[j]+p2[j])*t + (2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2 + (-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3);
+        out.push({ x:cr(0), z:cr(1), y:lerp(p1[2],p2[2],t), w:lerp(p1[3],p2[3],t) });
+      }
+    }
+    const l = pts[pts.length-1];
+    out.push({ x:l[0], z:l[1], y:l[2], w:l[3] });
+    return out;
+  }
+  /* [x, z, tinggi air, setengah lebar] */
+  const RIVERS = [
+    spline([[-2.5,-6.9,2.75,.10],[-2.3,-5.5,2.0,.15],[-1.7,-4.1,1.53,.22],[-1.35,-2.75,1.45,.25],[-1.2,-2.25,1.38,.25],
+            [-1.15,-1.75,.62,.30],[-0.95,-0.6,.38,.34],[-1.7,0.7,.29,.42],[-1.2,1.9,.22,.46],[0.0,3.1,.14,.48],
+            [0.35,4.3,.07,.55],[0.4,5.5,.025,.85]], 0.12),
+    spline([[2.55,-2.75,1.35,.17],[1.7,-2.25,1.27,.17],[1.15,-1.6,.72,.17],[0.35,-0.8,.44,.18],[-0.95,-0.6,.38,.2]], 0.12),
+    spline([[4.5,-6.7,2.6,.09],[4.75,-5.6,1.85,.13],[4.4,-4.45,1.37,.17],[4.3,-4.0,1.35,.2]], 0.12)
+  ];
+  function nearRiver(x, z) {
+    let best = null, bd = 1e9;
+    for (const r of RIVERS) for (const p of r) {
+      const dx = p.x-x, dz = p.z-z;
+      if (Math.abs(dx) > 2.2 || Math.abs(dz) > 2.2) continue;
+      const d = Math.sqrt(dx*dx+dz*dz), e = d - p.w;
+      if (e < bd) { bd = e; best = { d, e, y:p.y, w:p.w }; }
+    }
+    return best;
+  }
+  const rectW = (x,z,r,soft) => {
+    const dx = Math.max(r[0]-x, 0, x-r[1]), dz = Math.max(r[2]-z, 0, z-r[3]);
+    return 1 - smooth(0, soft, Math.hypot(dx,dz));
+  };
+  const lakeE = (x,z) => Math.hypot((x-LAKE.x)/LAKE.rx, (z-LAKE.z)/LAKE.rz) + noise(x*1.8,z*1.8)*0.07;
+
+  function height(x, z) {
+    const n = fbm(x*0.9, z*0.9);
+    let h = LOW + n*0.07;
+    const pl = rectW(x, z, [-5.0,6.5,-6.6,-2.5], 1.0);
+    h = lerp(h, 1.58 + n*0.1, pl);
+    h = lerp(h, 1.52 + n*0.06, rectW(x, z, [2.5,6.3,-3.2,-1.65], 0.75));  // tepi selatan danau
+    /* gunung api */
+    const dx = x-VOLC.x, dz = z-VOLC.z, d = Math.hypot(dx,dz);
+    if (d < VOLC.r) {
+      const a = Math.atan2(dz,dx);
+      const gully = 1 + (0.09*Math.sin(a*11 + noise(d,a)*2) + 0.07*fbm(x*1.6,z*1.6)) * smooth(0.5,1.8,d);
+      let c = VOLC.h * Math.pow(1 - d/VOLC.r, 1.45) * gully + LOW;
+      if (d < 0.62) c = VOLC.h*Math.pow(1-0.62/VOLC.r,1.45) + LOW - (0.62-d)*1.35;
+      h = Math.max(h, c);
+    }
+    for (const [px,pz,ph,pr] of RANGE) {
+      const q = Math.hypot((x-px)*(1+0.12*noise(x*1.4,z*1.4)), z-pz);
+      if (q < pr) h = Math.max(h, LOW + ph*Math.pow(1-q/pr,1.25)*(1 + 0.2*fbm(x*1.7,z*1.7)));
+    }
+    for (const [px,pz,ph,pr] of HILLS) {
+      const q = Math.hypot(x-px, z-pz);
+      if (q < pr) h = Math.max(h, LOW + ph*(1-smooth(0,pr,q))*(1+0.18*n));
+    }
+    for (const k in FLAT) {
+      const f = FLAT[k], w = rectW(x,z,f,f[5]);
+      if (w > 0) h = lerp(h, f[4], w);
+    }
+    /* pantai & dasar laut */
+    const cz = z - coastZ(x);
+    if (cz > -0.95) h = lerp(h, 0.06, smooth(-0.95,0,cz) * (x > 5.6 || x < -7.8 ? 0.15 : 1));
+    if (cz > 0) h = Math.min(h, 0.04) - smooth(0,0.35,cz)*0.2 - smooth(0.2,3.6,cz)*1.35 + fbm(x*1.3,z*1.3)*0.08*smooth(0.3,1,cz);
+    /* danau */
+    const e = lakeE(x,z);
+    if (e < 1) h = LAKE.y - 0.07 - 0.5*(1-e*e);
+    else if (e < 1.4) h = lerp(LAKE.y + 0.07, h, smooth(1,1.4,e));
+    /* sungai */
+    const r = nearRiver(x,z);
+    if (r && e >= 1) {
+      if (r.e < 0) h = Math.min(cz > 0 ? h : 1e9, r.y - 0.06 - 0.17*(1 - (r.d/r.w)**2));
+      else if (r.e < 0.55 && cz < 0.1) h = lerp(r.y + 0.05, h, smooth(0,0.55,r.e));
+    }
+    return h;
+  }
+
+  /* wilayah bentang alam pada titik (x,z) */
+  function classify(x, z) {
+    const cz = z - coastZ(x);
+    const r = nearRiver(x,z);
+    if (cz > 0.15) return 'laut';
+    if (lakeE(x,z) < 1.15) return 'danau';
+    if (r && r.e < 0.14) return 'sungai';
+    if (cz > -0.85) return 'pantai';
+    const h = D.terrain.heightAt(x,z);
+    if (rectW(x,z,FLAT.terasDasar,0.1) > 0.5 && Math.hypot(x+7.4,z+0.9) < 2.4) return 'terasering';
+    if (Math.hypot(x-VOLC.x,z-VOLC.z) < 3.5 && h > 1.0) return 'gunung';
+    if (z < -5.6 && h > 2.0 && x > -3.5) return 'pegunungan';
+    if (x > 6.2 && z < -1.2) return 'hutan';
+    if (x > 8.8 && z < 1.0 && h > 0.6) return 'perbukitan';
+    if (h > 1.2) return 'dataran-tinggi';
+    if (rectW(x,z,FLAT.desa,0.1) > 0.5 || rectW(x,z,FLAT.desaBarat,0.1) > 0.5) return 'permukiman';
+    return 'dataran-rendah';
+  }
+
+  function groundColor(x, z, h, slope) {
+    const cz = z - coastZ(x), n = fbm(x*2.3+3, z*2.3), n2 = noise(x*6,z*6);
+    let c;
+    if (cz > 0.05) c = mix(hex(0xe3cf8f), hex(0x2c6178), smooth(0.05,1.5,-h));
+    else if (cz > -0.8 && h < 0.3 && x < 5.8 && x > -7.9) c = mix(hex(0x9fc25a), hex(0xefdca6), smooth(-0.8,-0.5,cz));
+    else {
+      c = hex(0x8fc752);                                          // dataran rendah: hijau muda
+      c = mix(c, hex(0x86a948), smooth(0.8,1.4,h));                // dataran tinggi
+      const forest = rectW(x,z,[6.5,12,-6.2,-1.3],1.1);
+      c = mix(c, hex(0x2e6b32), forest);                           // hutan: hijau tua
+      const dv = Math.hypot(x-VOLC.x,z-VOLC.z);
+      if (dv < VOLC.r) {
+        c = mix(c, hex(0x4f7a36), smooth(1.0,1.8,h));
+        c = mix(c, hex(0x9a7148), smooth(2.1,2.9,h + n*0.4));      // pegunungan: cokelat
+        c = mix(c, hex(0x6f5a4c), smooth(3.6,4.5,h + n*0.3));
+        if (dv < 0.6) c = mix(hex(0x3f302b), c, smooth(0.3,0.6,dv));
+      } else if (z < -5.0) {
+        c = mix(c, hex(0x5d7f38), smooth(1.9,2.4,h));
+        c = mix(c, hex(0x9b744c), smooth(2.4,3.1,h + n*0.4));
+        c = mix(c, hex(0xc4a886), smooth(3.8,4.4,h + n*0.3));
+      }
+      if (slope > 0.9 && h > 0.9) c = mix(c, hex(0x8d6a49), smooth(0.9,2.0,slope)*(1-forest*0.8));
+    }
+    const paint = (f, color, soft) => { const w = rectW(x,z,FLAT[f],soft||0.15); if (w > 0) c = mix(c, hex(color), w*0.92); };
+    paint('teh',0x6f9440); paint('sayur',0x8b6240); paint('kopi',0x7b7a3c);
+    paint('sawah',0xb9a24a); paint('pasar',0xcbb98f); paint('industri',0xa9aaa6);
+    paint('garam',0xb59a78,0.05); paint('pelabuhan',0xb4b4b0,0.05);
+    paint('desa',0xa9c06a); paint('kemah',0xa7b866);
+    const r = nearRiver(x,z);
+    if (r && r.e < 0.16 && cz < 0) c = mix(hex(0x7d7350), c, smooth(0,0.16,r.e));
+    const e = lakeE(x,z);
+    if (e < 1.12) c = mix(hex(0x5d7458), c, smooth(1.0,1.12,e));
+    const k = 1 + n*0.09 + n2*0.035;
+    return [clamp(c[0]*k,0,1), clamp(c[1]*k,0,1), clamp(c[2]*k,0,1)];
+  }
+
+  /* ---------- pembuatan mesh ---------- */
+  function build(step) {
+    const nx = Math.round(2*W/step)+1, nz = Math.round(2*Z/step)+1;
+    const H = new Float32Array(nx*nz);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[j*nx+i] = height(-W + i*step, -Z + j*step);
+    const at = (i,j) => H[clamp(j,0,nz-1)*nx + clamp(i,0,nx-1)];
+    const verts = new Float32Array(nx*nz*16), idx = [];
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const x = -W+i*step, z = -Z+j*step, h = at(i,j);
+      const gx = (at(i+1,j)-at(i-1,j))/(2*step), gz = (at(i,j+1)-at(i,j-1))/(2*step);
+      const n = V.norm([-gx,1,-gz]), c = groundColor(x,z,h,Math.hypot(gx,gz));
+      verts.set([x,h,z, n[0],n[1],n[2], c[0],c[1],c[2]], (j*nx+i)*16);
+    }
+    for (let j = 0; j < nz-1; j++) for (let i = 0; i < nx-1; i++) {
+      const a = j*nx+i, b = a+1, c = a+nx, d = c+1;
+      idx.push(a,c,b, b,c,d);
+    }
+    return { verts, idx:new Uint32Array(idx), nx, nz, step, H };
+  }
+
+  /* dinding samping (lapisan tanah) + alas kayu */
+  function sides(b, step) {
+    const layers = [[0.16,0x6f8f3c],[0.5,0x8a5a36],[0.55,0xb07b47],[0.6,0x7a5a45],[9,0x5b5360]];
+    const edge = (x0,z0,x1,z1) => {
+      const h0 = height(x0,z0), h1 = height(x1,z1);
+      let a0 = h0, a1 = h1;
+      for (const [t,c] of layers) {
+        const b0 = Math.max(BASE, a0 - t), b1 = Math.max(BASE, a1 - t);
+        b.quad([x0,b0,z0],[x1,b1,z1],[x1,a1,z1],[x0,a0,z0],c);
+        a0 = b0; a1 = b1;
+        if (a0 <= BASE && a1 <= BASE) break;
+      }
+    };
+    for (let x = -W; x < W-1e-6; x += step) { edge(x,Z,x+step,Z); edge(x+step,-Z,x,-Z); }
+    for (let z = -Z; z < Z-1e-6; z += step) { edge(-W,z,-W,z+step); edge(W,z+step,W,z); }
+    b.box(0, BASE-0.45, 0, 2*W+0.7, 0.45, 2*Z+0.7, 0x6b4328, 0x835735);
+    b.box(0, BASE-0.62, 0, 2*W+1.1, 0.17, 2*Z+1.1, 0x4a2d1b);
+    /* penunjuk arah utara pada bingkai */
+    b.tri([11.2,BASE+0.01,-9.32],[11.55,BASE+0.01,-9.05],[10.85,BASE+0.01,-9.05],0xf5d36b);
+  }
+
+  /* air: vertex = posisi3 + (kedalaman, u, v, jenis) ; jenis 0 laut,1 sungai,2 danau,3 sisi,4 air terjun */
+  function water(step) {
+    const d = [];
+    const v = (x,y,z,dep,u,w,k) => d.push(x,y,z,dep,u,w,k);
+    const sstep = step < 0.2 ? 0.2 : 0.5;
+    for (let x = -W; x < W-1e-6; x += sstep) for (let z = 3.8; z < Z-1e-6; z += sstep) {
+      const z1 = Math.min(z+sstep, Z), x1 = x+sstep;
+      const P = [[x,z],[x1,z],[x1,z1],[x,z1]];
+      const hs = P.map(p => height(p[0],p[1]));
+      if (Math.min(...hs) > SEA || P.every(p => p[1] < coastZ(p[0]) - 0.25)) continue;
+      for (const k of [0,1,2, 0,2,3]) v(P[k][0],SEA,P[k][1], Math.max(0,SEA-hs[k]), P[k][0],P[k][1], 0);
+    }
+    const side = (x0,z0,x1,z1) => {
+      const h0 = height(x0,z0), h1 = height(x1,z1);
+      if (h0 > SEA && h1 > SEA) return;
+      const Q = [[x0,Math.min(h0,SEA),z0],[x1,Math.min(h1,SEA),z1],[x1,SEA,z1],[x0,SEA,z0]];
+      for (const k of [0,1,2, 0,2,3]) v(...Q[k], SEA-Q[k][1], 0,0, 3);
+    };
+    for (let x = -W; x < W-1e-6; x += sstep) side(x,Z+0.003,x+sstep,Z+0.003);
+    for (let z = 4; z < Z-1e-6; z += sstep) { side(-W-0.003,z,-W-0.003,Math.min(Z,z+sstep)); side(W+0.003,z,W+0.003,Math.min(Z,z+sstep)); }
+    RIVERS.forEach(r => {
+      let len = 0;
+      const rows = r.map((p,i) => {
+        const a = r[Math.max(0,i-1)], b = r[Math.min(r.length-1,i+1)];
+        const l = Math.hypot(b.x-a.x,b.z-a.z) || 1, sx = -(b.z-a.z)/l, sz = (b.x-a.x)/l;
+        if (i) len += Math.hypot(p.x-r[i-1].x, p.z-r[i-1].z);
+        const slope = Math.abs(b.y-a.y)/l;
+        return { p, sx, sz, len, fall: slope > 0.55 };
+      });
+      for (let i = 0; i < rows.length-1; i++) {
+        const A = rows[i], B = rows[i+1];
+        if (A.p.z > coastZ(A.p.x) + 0.1) break;
+        const kind = (A.fall || B.fall) ? 4 : 1;
+        for (let s = 0; s < 3; s++) {
+          const o0 = -1.12 + s*0.7467, o1 = o0 + 0.7467;
+          const pt = (R,o) => [R.p.x+R.sx*R.p.w*o, R.p.y+0.004, R.p.z+R.sz*R.p.w*o, 0.22*(1-Math.min(1,o*o))+0.03, o, R.len, kind];
+          const Q = [pt(A,o0),pt(A,o1),pt(B,o1),pt(B,o0)];
+          for (const k of [0,1,2, 0,2,3]) v(...Q[k]);
+        }
+      }
+    });
+    const N = 48, R = [0,0.35,0.7,0.95,1.13];
+    for (let i = 0; i < N; i++) for (let j = 0; j < R.length-1; j++) {
+      const pt = (a,r) => { const x = LAKE.x+Math.cos(a)*LAKE.rx*r, z = LAKE.z+Math.sin(a)*LAKE.rz*r;
+        return [x, LAKE.y, z, Math.max(0.02,0.5*(1-r*r)), x, z, 2]; };
+      const a0 = i/N*6.28318, a1 = (i+1)/N*6.28318;
+      const Q = [pt(a0,R[j]),pt(a1,R[j]),pt(a1,R[j+1]),pt(a0,R[j+1])];
+      for (const k of [0,1,2, 0,2,3]) v(...Q[k]);
+    }
+    return new Float32Array(d);
+  }
+
+  /* interpolasi cepat dari grid */
+  let grid = null;
+  function heightAt(x,z) {
+    if (!grid) return height(x,z);
+    const { nx, nz, step, H } = grid;
+    const fx = clamp((x+W)/step, 0, nx-1.001), fz = clamp((z+Z)/step, 0, nz-1.001);
+    const i = fx|0, j = fz|0, u = fx-i, v = fz-j;
+    return lerp(lerp(H[j*nx+i],H[j*nx+i+1],u), lerp(H[(j+1)*nx+i],H[(j+1)*nx+i+1],u), v);
+  }
+  /* permukaan terlihat (tanah atau air) */
+  function surfaceAt(x,z) {
+    let h = heightAt(x,z);
+    if (z > coastZ(x)-0.2) h = Math.max(h, SEA);
+    if (lakeE(x,z) < 1.1) h = Math.max(h, LAKE.y);
+    return h;
+  }
+
+  D.terrain = { W, Z, BASE, SEA, LOW, LAKE, VOLC, FLAT, RIVERS, coastZ, height, heightAt, surfaceAt, classify, lakeE, nearRiver, spline,
+    build(step) { const g = build(step); if (!grid) grid = g; return g; }, sides, water };
+})(window.D);
+</script>
+  <script>
+/* data.js — SEMUA TEKS PEMBELAJARAN. Guru boleh mengubah isi file ini tanpa menyentuh kode lain. */
+(function (D) {
+  'use strict';
+
+  /* kelompok wilayah (tombol saring di bagian atas) */
+  const GROUPS = [
+    { id:'semua',      nama:'Semua',          ikon:'🗺️' },
+    { id:'pegunungan', nama:'Pegunungan',     ikon:'⛰️', fokus:[-1.8,-4.2,15] },
+    { id:'dataran',    nama:'Dataran Rendah', ikon:'🌾', fokus:[0.5,1.2,17] },
+    { id:'sungai',     nama:'Sungai',         ikon:'🏞️', fokus:[-0.9,0.9,9] },
+    { id:'danau',      nama:'Danau',          ikon:'💧', fokus:[4.2,-3.1,8] },
+    { id:'pantai',     nama:'Pantai & Laut',  ikon:'🌊', fokus:[0,5.4,18] },
+    { id:'hutan',      nama:'Hutan',          ikon:'🌳', fokus:[8.6,-2.2,10] }
+  ];
+
+  /* bentang alam. pos = [x, z, tambahan tinggi label] */
+  const L = (id,ikon,nama,jenis,grup,pos,info,ciri,hubungan) => ({ id,ikon,nama,jenis,grup,pos,info,ciri,hubungan });
+  const LANDFORMS = [
+    L('gunung','🌋','Gunung Cakrawala','Gunung','pegunungan',[-7.4,-5.3,0.7],
+      'Gunung adalah daratan yang menjulang tinggi dan memiliki puncak. Gunung api memiliki kawah. Abu vulkaniknya lama-kelamaan membuat tanah di sekitarnya subur.',
+      ['Puncak tinggi dan lereng curam','Suhu makin dingin saat makin tinggi','Tanah vulkanik subur'],
+      'Tanah subur dan udara sejuk membuat lereng gunung cocok untuk kebun dan sayuran. Pemandangannya juga menarik wisatawan.'),
+    L('pegunungan','⛰️','Pegunungan Seruni','Pegunungan','pegunungan',[2.2,-7.9,0.5],
+      'Pegunungan memiliki suhu yang relatif sejuk dan tanah yang dapat mendukung kegiatan perkebunan dan pertanian sayuran.',
+      ['Deretan gunung yang sambung-menyambung','Udara sejuk','Sumber mata air sungai'],
+      'Udara sejuk cocok untuk teh, kopi, sayuran, dan sapi perah. Banyak sungai berawal dari sini.'),
+    L('perbukitan','🏔️','Perbukitan Kenanga','Perbukitan','hutan',[10.7,0.0,0.7],
+      'Perbukitan adalah daratan yang lebih tinggi daripada sekitarnya, tetapi lebih rendah daripada gunung. Puncaknya cenderung membulat.',
+      ['Tinggi kira-kira di bawah 600 meter','Lereng landai sampai sedang'],
+      'Perbukitan dapat dimanfaatkan untuk kebun, hutan, dan tempat wisata. Pepohonan menjaga lereng agar tidak mudah longsor.'),
+    L('dataran-tinggi','🏕️','Dataran Tinggi Melati','Dataran Tinggi','pegunungan',[-3.4,-2.8,0.9],
+      'Dataran tinggi adalah daerah luas yang relatif datar dan letaknya tinggi di atas permukaan laut. Udaranya sejuk.',
+      ['Permukaan cukup datar','Letaknya tinggi','Udara sejuk'],
+      'Udara sejuk membuat teh, kopi, kentang, dan kubis tumbuh baik. Sapi perah juga nyaman hidup di sini. Contoh di Indonesia: Dataran Tinggi Dieng.'),
+    L('terasering','🪜','Sawah Terasering','Bentuk Pemanfaatan Lereng','pegunungan',[-7.6,-1.2,0.8],
+      'Terasering adalah sawah yang dibuat bertingkat-tingkat di lahan miring.',
+      ['Bertingkat seperti anak tangga','Air mengalir dari petak atas ke bawah'],
+      'Karena tanahnya miring, petani membuat teras agar air tertahan dan tanah tidak hanyut. Contoh terkenal: Jatiluwih di Bali.'),
+    L('dataran-rendah','🌾','Dataran Rendah Makmur','Dataran Rendah','dataran',[-5.4,0.7,0.7],
+      'Dataran rendah memiliki permukaan relatif datar sehingga cocok untuk pertanian, permukiman, transportasi, dan kegiatan industri.',
+      ['Tinggi kira-kira 0–200 meter di atas permukaan laut','Permukaan datar','Udara lebih hangat'],
+      'Tanah datar memudahkan membuat sawah, rumah, jalan, pasar, dan pabrik. Karena itu penduduknya biasanya padat.'),
+    L('sungai','🏞️','Sungai Harapan','Sungai','sungai',[-1.7,0.7,0.8],
+      'Sungai adalah aliran air yang bergerak dari tempat tinggi (hulu) ke tempat rendah (hilir) sampai ke danau atau laut.',
+      ['Hulu di pegunungan, muara di laut','Airnya tawar','Dapat membentuk air terjun'],
+      'Air sungai dipakai untuk pengairan, mencari dan memelihara ikan, jalur perahu, serta berdagang. Sungai harus dijaga agar tetap bersih.'),
+    L('danau','💧','Danau Teratai','Danau','danau',[4.2,-3.2,1.0],
+      'Danau adalah cekungan luas di daratan yang terisi air. Danau dapat terbentuk secara alami, misalnya karena letusan gunung atau gerakan bumi.',
+      ['Air tenang','Dikelilingi daratan','Umumnya berair tawar'],
+      'Air tawar yang tenang cocok untuk perikanan, keramba, dan wisata perahu. Contoh di Indonesia: Danau Toba.'),
+    L('pantai','🏖️','Pantai Bahari','Pantai','pantai',[-6.6,4.55,0.9],
+      'Wilayah pantai dimanfaatkan masyarakat untuk kegiatan perikanan, perdagangan hasil laut, tambak garam, dan pariwisata.',
+      ['Perbatasan daratan dan laut','Banyak pasir','Udara panas dan berangin'],
+      'Dekat dengan laut dan kaya sinar matahari, sehingga warga dapat menjadi nelayan, petani garam, pedagang, dan pemandu wisata.'),
+    L('laut','🌊','Laut Nusantara','Laut','pantai',[-0.6,7.4,0.7],
+      'Laut adalah kumpulan air asin yang sangat luas. Makin ke tengah, umumnya makin dalam, sehingga warnanya tampak makin biru tua.',
+      ['Air asin','Ada bagian dangkal dan dalam','Rumah bagi ikan dan terumbu karang'],
+      'Laut menghasilkan ikan, rumput laut, dan garam, serta menjadi jalan bagi kapal pengangkut barang antarpulau.'),
+    L('hutan','🌳','Hutan Lestari','Hutan Hujan Tropis','hutan',[9.0,-4.6,1.0],
+      'Hutan hujan tropis ditumbuhi pohon yang rapat dan menjadi rumah bagi banyak hewan dan tumbuhan.',
+      ['Pohon rapat dan beraneka jenis','Banyak hujan','Menyimpan air tanah'],
+      'Warga memanfaatkan madu, rotan, dan bambu tanpa menebang habis hutan. Hutan juga dapat menjadi tempat ekowisata.'),
+    L('permukiman','🏘️','Desa Sukamaju','Permukiman','dataran',[4.3,0.2,1.0],
+      'Permukiman adalah tempat tinggal penduduk, lengkap dengan sekolah, jalan, dan tempat usaha.',
+      ['Banyak rumah','Ada fasilitas umum'],
+      'Permukiman banyak dibangun di dataran rendah karena tanahnya datar, mudah dijangkau, dan dekat sumber air serta lahan pekerjaan.'),
+    L('jalan','🌉','Jembatan Persatuan','Jalan dan Jembatan','dataran',[0.15,3.35,0.8],
+      'Jalan menghubungkan satu tempat dengan tempat lain. Jembatan membantu kita menyeberangi sungai.',
+      ['Jalur kendaraan dan pejalan kaki','Menghubungkan desa, pasar, dan pelabuhan'],
+      'Dengan jalan dan jembatan, hasil panen dan tangkapan ikan lebih cepat sampai ke pasar.')
+  ];
+
+  /* kegiatan ekonomi. jenis: Produksi / Distribusi / Konsumsi / Jasa */
+  const A = (id,ikon,nama,grup,pos,jenis,pelaku,info,hubungan,fakta) => ({ id,ikon,nama,grup,pos,jenis,pelaku,info,hubungan,fakta });
+  const ACTIVITIES = [
+    A('sayur','🥬','Pertanian Sayuran','pegunungan',[0.15,-2.75],'Produksi','Petani sayur',
+      'Petani menanam kubis, wortel, kentang, dan daun bawang, lalu memanennya untuk dijual.',
+      'Banyak sayuran tumbuh baik di udara sejuk dan tanah gembur dataran tinggi.',
+      'Sayuran dari dataran tinggi dikirim dengan truk ke pasar di kota.'),
+    A('teh','🍵','Perkebunan Teh','pegunungan',[-3.6,-3.05],'Produksi','Pemetik teh',
+      'Pemetik mengambil pucuk daun teh muda dan memasukkannya ke keranjang.',
+      'Teh menyukai udara sejuk, banyak hujan, dan lahan dataran tinggi.',
+      'Pucuk teh diolah di pabrik sebelum menjadi teh yang kita seduh.'),
+    A('kopi','☕','Perkebunan Kopi','pegunungan',[0.25,-4.55],'Produksi','Petani kopi',
+      'Petani memetik buah kopi yang merah, lalu menjemur bijinya.',
+      'Kopi tumbuh baik di daerah berbukit dan tinggi. Kopi arabika menyukai tempat yang lebih tinggi daripada robusta.',
+      'Kopi Gayo dari dataran tinggi Aceh terkenal sampai ke luar negeri.'),
+    A('sapi','🐄','Peternakan Sapi Perah','pegunungan',[-3.45,-4.55],'Produksi','Peternak',
+      'Peternak memberi makan sapi, membersihkan kandang, dan memerah susu.',
+      'Sapi perah lebih nyaman di udara sejuk dan rumput mudah tumbuh di sekitarnya.',
+      'Daerah Lembang, Pujon, dan Boyolali dikenal sebagai penghasil susu.'),
+    A('wisata-gunung','🏕️','Wisata Alam Pegunungan','pegunungan',[-3.9,-6.2],'Jasa','Pemandu dan pengelola wisata',
+      'Wisatawan berkemah, mendaki, dan menikmati pemandangan. Pemandu membantu agar perjalanan aman.',
+      'Pemandangan gunung dan udara sejuk menjadi daya tarik wisata.',
+      'Pendaki yang baik selalu membawa pulang sampahnya.'),
+    A('terasering','🌱','Bertani di Sawah Terasering','pegunungan',[-7.35,-0.35],'Produksi','Petani padi lereng',
+      'Petani menanam padi pada petak-petak bertingkat di lereng.',
+      'Teras membuat lahan miring bisa ditanami, menahan air, dan mengurangi tanah yang terkikis.',
+      'Sistem pengairan Subak di Bali diakui UNESCO sebagai warisan dunia.'),
+    A('padi','🌾','Persawahan Padi','dataran',[-6.4,2.2],'Produksi','Petani padi',
+      'Petani membajak sawah, menanam bibit, merawat, lalu memanen padi.',
+      'Tanah datar dan air sungai yang cukup memudahkan pengairan sawah.',
+      'Padi diolah menjadi beras, lalu dimasak menjadi nasi.'),
+    A('pasar','🧺','Pasar Tradisional','dataran',[2.35,2.3],'Distribusi','Pedagang dan pembeli',
+      'Pedagang menjual sayur, buah, ikan, dan kebutuhan lain. Pembeli boleh menawar harga.',
+      'Pasar berada di dataran rendah yang ramai penduduk dan mudah dicapai lewat jalan.',
+      'Di pasar, hasil gunung, sawah, dan laut bertemu di satu tempat.'),
+    A('industri','🏭','Industri dan Pergudangan','dataran',[8.4,1.7],'Produksi','Pekerja pabrik dan gudang',
+      'Pabrik mengolah bahan mentah menjadi barang jadi. Gudang menyimpan barang sebelum dikirim.',
+      'Lahan datar, jalan yang baik, dan dekat pelabuhan memudahkan pengangkutan barang.',
+      'Pabrik wajib mengolah limbahnya agar sungai dan udara tidak tercemar.'),
+    A('permukiman','🏪','Perdagangan di Permukiman','dataran',[3.1,0.55],'Distribusi','Pemilik warung dan warga',
+      'Warga membuka warung dan jasa di dekat rumah untuk memenuhi kebutuhan sehari-hari.',
+      'Penduduk yang banyak di dataran rendah membuat usaha dagang berkembang.',
+      'Warung kecil membantu warga membeli kebutuhan tanpa pergi jauh.'),
+    A('nelayan-sungai','🎣','Nelayan Sungai','sungai',[-1.5,0.65],'Produksi','Nelayan sungai',
+      'Nelayan menangkap ikan air tawar dengan jaring atau pancing.',
+      'Sungai menjadi tempat hidup berbagai ikan air tawar.',
+      'Menangkap ikan dengan racun atau setrum dilarang karena merusak sungai.'),
+    A('keramba-sungai','🐟','Budidaya Ikan di Sungai','sungai',[-0.72,-0.05],'Produksi','Pembudidaya ikan',
+      'Ikan dipelihara di dalam keramba, diberi pakan, lalu dipanen saat sudah besar.',
+      'Air sungai yang mengalir membawa udara segar bagi ikan di keramba.',
+      'Ikan nila dan patin sering dibudidayakan.'),
+    A('perahu-sungai','🛶','Transportasi Perahu','sungai',[-1.35,1.55],'Jasa','Pengemudi perahu',
+      'Perahu mengangkut penumpang dan barang dari satu tepi atau desa ke desa lain.',
+      'Di daerah dengan sungai besar, sungai berfungsi seperti jalan raya.',
+      'Di Kalimantan, perahu bermesin yang disebut klotok banyak digunakan.'),
+    A('dagang-sungai','🍌','Perdagangan Sungai','sungai',[-0.35,2.55],'Distribusi','Pedagang pasar terapung',
+      'Pedagang menjual buah, sayur, dan makanan langsung dari atas perahu.',
+      'Warga yang tinggal di tepi sungai menjadikan sungai sebagai tempat berjual beli.',
+      'Pasar Terapung Lok Baintan di Kalimantan Selatan adalah contohnya.'),
+    A('ikan-danau','🐠','Perikanan Air Tawar','danau',[3.3,-3.95],'Produksi','Nelayan danau',
+      'Nelayan menangkap ikan danau dari perahu kecil atau tepi dermaga.',
+      'Air tawar yang luas menjadi tempat hidup ikan.',
+      'Menangkap ikan secukupnya membuat ikan tetap lestari.'),
+    A('keramba-danau','🐡','Keramba Ikan Danau','danau',[5.0,-2.8],'Produksi','Pembudidaya ikan',
+      'Petak-petak jaring terapung dipakai untuk membesarkan ikan.',
+      'Air danau yang tenang membuat keramba terapung lebih mudah dipasang.',
+      'Keramba yang terlalu banyak dapat mengotori air, jadi jumlahnya perlu diatur.'),
+    A('wisata-danau','🚣','Wisata Perahu Danau','danau',[3.45,-2.55],'Jasa','Pengemudi perahu wisata',
+      'Wisatawan berkeliling danau dengan perahu.',
+      'Danau yang tenang dan indah cocok untuk wisata.',
+      'Pelampung wajib dipakai saat naik perahu.'),
+    A('nelayan-laut','🚤','Nelayan Laut','pantai',[-8.6,6.9],'Produksi','Nelayan',
+      'Nelayan berlayar menangkap ikan, lalu menjualnya di tempat pelelangan atau pasar.',
+      'Penduduk pantai tinggal dekat laut yang kaya ikan.',
+      'Sebagian nelayan memperhatikan arah angin dan cuaca sebelum melaut.'),
+    A('garam','🧂','Tambak Garam','pantai',[-9.8,4.2],'Produksi','Petani garam',
+      'Air laut dialirkan ke petak dangkal. Matahari menguapkan airnya sehingga tersisa kristal garam.',
+      'Pantai yang datar, panas, dan jarang hujan pada musim kemarau cocok untuk membuat garam.',
+      'Pulau Madura dikenal sebagai daerah penghasil garam.'),
+    A('rumput','🌿','Budidaya Rumput Laut','pantai',[-4.0,6.35],'Produksi','Petani rumput laut',
+      'Bibit rumput laut diikat pada tali, dibiarkan tumbuh di laut, lalu dipanen dan dijemur.',
+      'Laut dangkal yang jernih, cukup sinar matahari, dan ombaknya tenang cocok untuk rumput laut.',
+      'Rumput laut dipakai untuk membuat agar-agar.'),
+    A('pelabuhan','⚓','Pelabuhan dan Perdagangan','pantai',[8.0,5.5],'Distribusi','Pekerja pelabuhan',
+      'Kapal menurunkan dan menaikkan barang. Barang lalu dibawa ke gudang atau pasar.',
+      'Indonesia negara kepulauan, sehingga laut menjadi penghubung antarpulau.',
+      'Pelabuhan Tanjung Priok di Jakarta adalah pelabuhan besar di Indonesia.'),
+    A('bahari','🏝️','Wisata Bahari','pantai',[3.2,4.65],'Jasa','Pemandu wisata dan pedagang',
+      'Wisatawan bermain di pantai dan melihat terumbu karang. Warga menyewakan alat dan berjualan.',
+      'Pantai berpasir dan laut jernih menarik wisatawan.',
+      'Terumbu karang adalah hewan hidup. Jangan diinjak atau diambil, ya!'),
+    A('madu','🍯','Hasil Hutan Bukan Kayu','hutan',[7.35,-1.75],'Produksi','Pencari madu dan rotan',
+      'Warga memanen madu hutan, rotan, dan buah-buahan tanpa menebang pohon.',
+      'Hutan menyediakan banyak hasil alam selain kayu.',
+      'Rotan dapat dianyam menjadi kursi dan keranjang.'),
+    A('ekowisata','🔭','Ekowisata Hutan','hutan',[9.3,-3.0],'Jasa','Pemandu ekowisata',
+      'Pengunjung berjalan di jembatan kayu dan mengamati burung serta satwa dari menara.',
+      'Keanekaragaman hayati hutan menjadi daya tarik wisata yang sekaligus mengajak menjaga alam.',
+      'Orangutan hidup di hutan Sumatra dan Kalimantan.'),
+    A('lestari','🌲','Pelestarian Hutan','hutan',[7.1,-0.35],'Jasa','Warga dan penjaga hutan',
+      'Warga menanam bibit pohon (reboisasi) dan menjaga hutan dari penebangan liar.',
+      'Hutan yang terjaga menyimpan air, mencegah longsor, dan memberi hasil terus-menerus.',
+      'Prinsipnya: ambil secukupnya, lalu tanam kembali.')
+  ];
+
+  /* mode belajar terpandu */
+  const TOUR = [
+    { id:null, judul:'Selamat datang!', teks:'Ayo menjelajahi Nusantara Mini. Kita akan mengikuti perjalanan air, dari gunung sampai ke laut. Tekan Lanjut.', cam:[0,0,0] },
+    { id:'gunung', judul:'1. Mulai dari gunung', teks:'Lihat garis-garis kontur. Makin banyak garis yang kamu lewati, makin tinggi tempatnya. Garis yang rapat berarti lerengnya curam.' },
+    { id:'teh', judul:'2. Udara sejuk', teks:'Di dataran tinggi udaranya sejuk. Apa saja yang ditanam warga? Perhatikan kebun teh ini.' },
+    { id:'sungai', judul:'3. Air mengalir', teks:'Air sungai mengalir dari tempat tinggi ke tempat rendah. Warga memanfaatkannya untuk ikan, perahu, dan perdagangan.' },
+    { id:'danau', judul:'4. Danau yang tenang', teks:'Danau berair tawar dan tenang. Cocok untuk keramba ikan dan wisata perahu.' },
+    { id:'hutan', judul:'5. Hutan tropis', teks:'Hutan menyimpan air dan menjadi rumah satwa. Hasilnya dimanfaatkan tanpa merusak hutan.' },
+    { id:'padi', judul:'6. Dataran rendah', teks:'Tanahnya datar dan airnya cukup. Itulah sebabnya sawah, desa, pasar, dan pabrik banyak di sini.' },
+    { id:'garam', judul:'7. Pantai', teks:'Matahari yang terik membantu petani garam menguapkan air laut.' },
+    { id:'pelabuhan', judul:'8. Sampai di laut', teks:'Dari pelabuhan, barang dikirim ke pulau lain. Gunung, dataran rendah, dan laut saling membutuhkan.' }
+  ];
+
+  /* kuis: sasaran = id kegiatan / bentang alam yang disorot kamera */
+  const Q = (t,pilihan,benar,alasan,sasaran) => ({ t,pilihan,benar,alasan,sasaran });
+  const QUIZ = [
+    Q('Mengapa kebun teh banyak ditemukan di dataran tinggi?',['Karena udaranya sejuk','Karena dekat dengan laut','Karena airnya asin'],0,'Teh tumbuh baik di udara sejuk dengan banyak hujan.','teh'),
+    Q('Apa yang membantu petani garam mengubah air laut menjadi garam?',['Panas matahari','Hujan lebat','Udara dingin'],0,'Panas matahari menguapkan air sehingga tersisa garam.','garam'),
+    Q('Mengapa pabrik dan permukiman banyak berada di dataran rendah?',['Lerengnya curam','Tanahnya datar dan mudah dijangkau','Suhunya sangat dingin'],1,'Tanah datar memudahkan membangun rumah, jalan, dan pabrik.','industri'),
+    Q('Apa manfaat sawah terasering?',['Membuat tanah cepat hanyut','Menahan air dan mengurangi pengikisan tanah','Membuat air menjadi asin'],1,'Teras menahan air dan tanah di lereng.','terasering'),
+    Q('Kegiatan ekonomi apa yang cocok di danau?',['Tambak garam','Keramba ikan air tawar','Pelabuhan peti kemas antarpulau'],1,'Air danau tawar dan tenang, cocok untuk keramba.','keramba-danau'),
+    Q('Dari mana ke mana air sungai mengalir?',['Dari laut ke gunung','Dari tempat rendah ke tempat tinggi','Dari tempat tinggi ke tempat rendah'],2,'Air selalu mengalir ke tempat yang lebih rendah.','sungai'),
+    Q('Manakah contoh hasil hutan bukan kayu?',['Madu dan rotan','Garam dan ikan laut','Semen dan pasir'],0,'Madu dan rotan dapat dipanen tanpa menebang pohon.','madu'),
+    Q('Pedagang yang menjual hasil panen di pasar melakukan kegiatan…',['Produksi','Distribusi (menyalurkan barang)','Reboisasi'],1,'Distribusi adalah menyalurkan barang dari penghasil kepada pembeli.','pasar'),
+    Q('Laut seperti apa yang cocok untuk budidaya rumput laut?',['Sangat dalam dan gelap','Dangkal, jernih, dan ombaknya tenang','Berlumpur dan berair tawar'],1,'Rumput laut membutuhkan sinar matahari dan air yang jernih.','rumput'),
+    Q('Bagaimana cara memanfaatkan hutan secara berkelanjutan?',['Menebang semua pohon sekaligus','Mengambil secukupnya dan menanam kembali','Membakar hutan'],1,'Dengan menanam kembali, hutan tetap memberi manfaat.','lestari'),
+    Q('Mengapa pelabuhan penting bagi Indonesia?',['Karena Indonesia negara kepulauan','Karena Indonesia tidak punya laut','Untuk memelihara sapi'],0,'Kapal menghubungkan perdagangan antarpulau.','pelabuhan'),
+    Q('Peternakan sapi perah cocok di daerah yang…',['Panas dan berpasir','Sejuk dan banyak rumput','Terendam air laut'],1,'Sapi perah lebih nyaman di udara sejuk.','sapi')
+  ];
+
+  D.data = { GROUPS, LANDFORMS, ACTIVITIES, TOUR, QUIZ };
+})(window.D);
+</script>
+  <script>
+/* world.js — menyusun diorama: vegetasi, sawah, bangunan, kendaraan, perahu, dan miniatur warga */
+(function (D) {
+  'use strict';
+  const { U, M, Builder } = D;
+  const T = D.terrain;
+  const TAU = Math.PI*2;
+
+  D.buildWorld = function (lod) {
+    lod = lod || 0;
+    const R = U.rng(20261126);
+    const rnd = (a,b) => a + R()*(b-a);
+    const pick = a => a[(R()*a.length)|0];
+
+    const ground = T.build(lod ? 0.28 : 0.1);
+    const H = (x,z) => T.heightAt(x,z);
+
+    /* kategori statis (menjadi satu mesh saat ditampilkan) */
+    const veg = new Builder(lod), farm = new Builder(lod), town = new Builder(lod), folk = new Builder(lod), base = new Builder(lod);
+    const dynamics = [];   // { b, update(t) -> matriks }
+    const dyn = (make, update) => { const b = new Builder(lod); make(b); dynamics.push({ b, update }); };
+
+    T.sides(base, lod ? 0.56 : 0.2);
+
+    /* ================= MINIATUR WARGA ================= */
+    const SHIRT = [0xd9463e,0x2f7fd1,0xf2b134,0x7b4fb5,0x2f9e6e,0xe97b3a,0xf4f1e8,0xd4558a];
+    const SKIN = [0xc98a5e,0xb9774c,0xd89c70];
+    /* o: act = idle|walk|work|carry|wave|fish|sit|rake ; hat = caping|topi|kerudung|none */
+    function person(b, x, y, z, yaw, o) {
+      o = o || {};
+      const act = o.act || 'idle', shirt = o.shirt || pick(SHIRT), skin = pick(SKIN),
+        hat = o.hat || pick(['none','topi','kerudung','none','caping']), ph = rnd(0,6.28),
+        pants = pick([0x33415c,0x4a3b32,0x2d2d33,0x5b6b4a]);
+      b.push(x,y,z,yaw,o.s || 1);
+      const sit = act === 'sit', bend = act === 'work';
+      const hipY = sit ? 0.055 : 0.125;
+      for (const sx of [-0.032, 0.032]) {
+        const leg = () => {
+          if (sit) { b.beam([sx,hipY,0],[sx,hipY,0.09],0.025,0.022,5,pants); b.beam([sx,hipY,0.09],[sx,0,0.1],0.022,0.02,5,pants); }
+          else b.beam([sx,0,0],[sx,hipY,0],0.021,0.029,5,pants);
+        };
+        if (act === 'walk') b.swing([sx,hipY,0], sx > 0 ? 0.55 : -0.55 + 1e-3, 7, ph + (sx > 0 ? 0 : Math.PI), leg);
+        else leg();
+      }
+      const chest = bend ? [0,hipY+0.075,0.075] : [0,hipY+0.11,0];
+      const head = bend ? [0,hipY+0.105,0.125] : [0,hipY+0.158,0];
+      const upper = () => {
+        b.beam([0,hipY,0],chest,0.045,0.056,6,shirt);
+        b.ball(head[0],head[1],head[2],0.043,0.046,0.043,skin);
+        if (hat === 'caping') b.cone(head[0],head[1]+0.022,head[2],0.095,0.05,8,0xd9b45f);
+        else if (hat === 'topi') { b.cyl(head[0],head[1]+0.02,head[2],0.035,0.046,0.032,7,pick(SHIRT)); b.box(head[0],head[1]+0.022,head[2]+0.05,0.05,0.008,0.04,0x333333); }
+        else if (hat === 'kerudung') { const c = pick([0xf4f1e8,0x8e5ea2,0x2f6f8f,0xc9546b]); b.ball(head[0],head[1]+0.012,head[2]-0.01,0.052,0.05,0.05,c); b.cone(head[0],head[1]-0.085,head[2]-0.018,0.062,0.08,7,c); }
+        else b.ball(head[0],head[1]+0.018,head[2]-0.008,0.046,0.036,0.046,0x1f1713);
+        if (act === 'carry') { b.cyl(0,chest[1]-0.07,-0.085,0.055,0.04,0.1,7,0xb9823f); b.ball(0,chest[1]+0.03,-0.085,0.05,0.03,0.05,pick([0x5fa33a,0xe6862e,0x4e8f35])); }
+      };
+      if (act === 'work' || act === 'rake') b.swing([0,hipY,0], 0.13, 2.6, ph, upper); else upper();
+      for (const sx of [-1,1]) {
+        const sh = [sx*0.062, chest[1]-0.012, chest[2]];
+        let hand = [sx*0.092, chest[1]-0.105, chest[2]+0.012], amp = 0.12, sp = 1.7;
+        if (act === 'walk') { amp = 0.5*sx; sp = 7; }
+        if (bend) { hand = [sx*0.05, 0.035, 0.16]; amp = 0.35; sp = 4.2; }
+        if (act === 'rake') { hand = [sx*0.025, chest[1]-0.06, 0.12]; amp = 0.35; sp = 2.6; }
+        if (act === 'fish') { hand = [sx*0.02, chest[1]-0.03, 0.12]; amp = 0.14; sp = 1.5; }
+        if (act === 'wave' && sx > 0) { hand = [0.13, chest[1]+0.1, 0.02]; amp = 0.5; sp = 6; }
+        b.swing(sh, amp, sp, ph, () => {
+          b.beam(sh, hand, 0.02, 0.015, 4, shirt);
+          b.ball(hand[0],hand[1],hand[2],0.017,0.017,0.017,skin);
+          if (sx > 0 && act === 'fish') { b.beam(hand,[0,hand[1]+0.22,0.34],0.007,0.004,3,0x6b4a2a); b.beam([0,hand[1]+0.22,0.34],[0,-0.06,0.4],0.002,0.002,3,0xeeeeee); }
+          if (sx > 0 && act === 'rake') { b.beam([0,hand[1]+0.02,0.09],[0,0.015,0.32],0.008,0.008,3,0x8a6238); b.box(0,0.005,0.32,0.14,0.018,0.025,0x6e4a28); }
+        });
+      }
+      b.pop();
+    }
+    const P = (x,z,yaw,o,y) => person(folk, x, y === undefined ? H(x,z) : y, z, yaw, o);
+
+    /* ================= VEGETASI ================= */
+    const GREEN = [0x2f7d32,0x3c8f3a,0x276b30,0x4a9a35,0x1f5e2c,0x5aa63c];
+    function tree(b, x, z, type, s, y) {
+      y = y === undefined ? H(x,z) : y;
+      b.push(x,y-0.02,z,rnd(0,6.28),s || 1);
+      if (type === 'pinus') {
+        b.cyl(0,0,0,0.025,0.04,0.16,5,0x6b4a2a);
+        const c = pick([0x2b6b45,0x23593a,0x34784a]);
+        b.cone(0,0.1,0,0.19,0.24,6,c); b.cone(0,0.23,0,0.15,0.21,6,c); b.cone(0,0.35,0,0.1,0.19,6,c);
+      } else if (type === 'palem') {
+        const lx = rnd(0.04,0.13), top = [lx,0.62,0];
+        b.beam([0,0,0],[lx*0.35,0.33,0],0.035,0.028,5,0x8d6c43);
+        b.beam([lx*0.35,0.33,0],top,0.028,0.022,5,0x8d6c43);
+        b.swing(top,0.05,1.4,rnd(0,6),() => {
+          for (let i = 0; i < 6; i++) {
+            const a = i/6*TAU, c = Math.cos(a), n = Math.sin(a), g = pick([0x3f9b3a,0x56ad3e]);
+            const mid = [lx+c*0.15,0.67,n*0.15], end = [lx+c*0.31,0.53,n*0.31];
+            b.tri(top,[mid[0]-n*0.065,mid[1],mid[2]+c*0.065],end,g);
+            b.tri(top,end,[mid[0]+n*0.065,mid[1],mid[2]-c*0.065],g);
+          }
+          b.ball(lx-0.03,0.59,0.02,0.03,0.035,0.03,0x8a6a2f); b.ball(lx+0.035,0.59,-0.02,0.03,0.035,0.03,0x9a7a35);
+        });
+      } else if (type === 'bambu') {
+        for (let i = 0; i < 6; i++) {
+          const bx = rnd(-0.09,0.09), bz = rnd(-0.09,0.09), top = [bx*2.1,rnd(0.45,0.68),bz*2.1];
+          b.beam([bx,0,bz],top,0.012,0.007,4,0x9bb548);
+          b.ball(top[0],top[1],top[2],0.07,0.035,0.07,0x78a83c);
+        }
+      } else {
+        const c = pick(GREEN);
+        b.cyl(0,0,0,0.028,0.045,0.2,5,0x70492c);
+        b.ball(0,0.3,0,0.17,0.15,0.17,c);
+        b.ball(rnd(-0.07,0.07),0.42,rnd(-0.07,0.07),0.12,0.11,0.12,pick(GREEN));
+      }
+      b.pop();
+    }
+    const nearSpot = (x,z,r) => D.data.ACTIVITIES.some(a => Math.hypot(a.pos[0]-x,a.pos[1]-z) < r);
+    const flatHit = (x,z,keys,pad) => keys.some(k => { const f = T.FLAT[k]; return x > f[0]-pad && x < f[1]+pad && z > f[2]-pad && z < f[3]+pad; });
+    const freeLand = (x,z) => {
+      const r = T.nearRiver(x,z);
+      return !(r && r.e < 0.22) && T.lakeE(x,z) > 1.25 && z < T.coastZ(x)-0.75 &&
+        !flatHit(x,z,['teh','sapi','sayur','kopi','kemah','terasDasar','sawah','pasar','desa','desaBarat','industri','garam','pelabuhan'],0.15) &&
+        roadDist(x,z) > 0.3;
+    };
+
+    /* ================= JALAN ================= */
+    const ROADS = [
+      T.spline([[-11.95,3.35,0,0],[-9,3.45,0,0],[-6,3.38,0,0],[-3,3.35,0,0],[0,3.35,0,0],[3,3.3,0,0],[5.5,3.25,0,0],[8.5,3.32,0,0],[11.95,3.3,0,0]],0.14),
+      T.spline([[5.5,3.25,0,0],[5.55,1.8,0,0],[5.35,0.3,0,0],[4.0,-0.8,0,0],[2.55,-1.4,0,0],[2.0,-2.35,0,0],[1.55,-3.1,0,0],[1.35,-3.65,0,0],[0.5,-3.65,0,0]],0.14)
+    ];
+    const roadDist = (x,z) => { let d = 99; for (const r of ROADS) for (const p of r) { const q = Math.hypot(p.x-x,p.z-z); if (q < d) d = q; } return d; };
+    const roadY = ROADS.map(r => {
+      const info = r.map(p => { const rv = T.nearRiver(p.x,p.z); return { y:H(p.x,p.z)+0.025, bridge: !!(rv && rv.e < 0.2), wy: rv ? rv.y : 0 }; });
+      const ys = info.map(i => i.y);
+      info.forEach((i,k) => {
+        if (!i.bridge) return;
+        for (let j = Math.max(0,k-6); j <= Math.min(r.length-1,k+6); j++) {
+          const t = 1 - Math.abs(j-k)/7;
+          ys[j] = Math.max(ys[j], U.lerp(info[j].y, i.wy+0.34, Math.min(1,t*1.5)));
+        }
+      });
+      /* haluskan tanjakan jalan */
+      for (let pass = 0; pass < 14; pass++) {
+        const prev = ys.slice();
+        for (let k = 1; k < ys.length-1; k++) ys[k] = Math.max(H(r[k].x,r[k].z)+0.025, (prev[k-1]+prev[k]*2+prev[k+1])/4);
+      }
+      return { ys, info };
+    });
+    ROADS.forEach((r,n) => {
+      const { ys, info } = roadY[n];
+      for (let i = 0; i < r.length-1; i++) {
+        const a = r[i], b = r[i+1], l = Math.hypot(b.x-a.x,b.z-a.z) || 1, sx = -(b.z-a.z)/l*0.19, sz = (b.x-a.x)/l*0.19;
+        const bridge = info[i].bridge || info[i+1].bridge;
+        const y0 = ys[i], y1 = ys[i+1];
+        town.quad([a.x+sx,y0,a.z+sz],[b.x+sx,y1,b.z+sz],[b.x-sx,y1,b.z-sz],[a.x-sx,y0,a.z-sz], bridge ? 0x8f8f94 : 0x6d7076);
+        if (i % 3 === 0) town.quad([a.x+sx*0.07,y0+0.004,a.z+sz*0.07],[b.x+sx*0.07,y1+0.004,b.z+sz*0.07],[b.x-sx*0.07,y1+0.004,b.z-sz*0.07],[a.x-sx*0.07,y0+0.004,a.z-sz*0.07],0xf6edb0);
+        for (const s of [-1,1]) {
+          const A = [a.x+sx*s,y0,a.z+sz*s], B = [b.x+sx*s,y1,b.z+sz*s];
+          if (bridge || y0 - H(A[0],A[2]) > 0.06) town.quad(A,B,[B[0],B[1]-0.09,B[2]],[A[0],A[1]-0.09,A[2]],0x9a9488);
+          if (bridge) {
+            town.beam([A[0],y0+0.11,A[2]],[B[0],y1+0.11,B[2]],0.012,0.012,4,0xd8473a);
+            if (i % 2 === 0) town.beam(A,[A[0],y0+0.12,A[2]],0.012,0.012,4,0xf2f2ee);
+          }
+        }
+        if (bridge && i % 4 === 0) town.cyl(a.x, y0-0.55, a.z, 0.06,0.07,0.5,6,0x8b857a);
+      }
+    });
+
+    /* ================= SAWAH ================= */
+    function tuft(b,x,y,z,c,h) { b.tri([x-0.035,y,z],[x+0.035,y,z],[x,y+h,z],c); b.tri([x,y,z-0.035],[x,y,z+0.035],[x,y+h,z],c); }
+    const STAGE = [ {tanah:0x7fb7b0, daun:0x7fc34a, h:0.055}, {tanah:0x6d9a45, daun:0x5fae35, h:0.09}, {tanah:0xc5a53e, daun:0xf0cc3c, h:0.11}, {tanah:0xb08c4c, daun:0xd9b04a, h:0.05} ];
+    {
+      const x0 = -10.1, x1 = -3.8, z0 = 1.45, z1 = 3.0, nx = 6, nz = 2, w = (x1-x0)/nx, d = (z1-z0)/nz;
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+        const cx = x0+(i+0.5)*w, cz = z0+(j+0.5)*d, st = STAGE[(i*2+j*3)%4 === 3 && i !== 3 ? 2 : (i+j*2)%3];
+        const y = 0.335;
+        farm.box(cx,y-0.12,cz,w-0.09,0.13,d-0.09,0x7b5a36,st.tanah);
+        for (const [bx,bz,bw,bd] of [[cx,cz-d/2+0.025,w,0.06],[cx,cz+d/2-0.025,w,0.06],[cx-w/2+0.025,cz,0.06,d],[cx+w/2-0.025,cz,0.06,d]])
+          farm.box(bx,y-0.1,bz,bw,0.15,bd,0x8a6a3c,0x7da13f);
+        const gap = lod ? 0.24 : 0.14;
+        for (let x = cx-w/2+0.13; x < cx+w/2-0.1; x += gap) for (let z = cz-d/2+0.13; z < cz+d/2-0.1; z += 0.17)
+          tuft(farm,x+rnd(-0.015,0.015),y+0.008,z,st.daun,st.h*rnd(0.8,1.15));
+      }
+      [[-9.0,1.85],[-8.65,2.0],[-8.3,1.8],[-6.5,2.65],[-6.15,2.55],[-5.2,1.9],[-4.55,2.6],[-7.6,2.75]].forEach(([x,z],i) =>
+        P(x,z,rnd(-1,1),{act:'work',hat:'caping',s:1.15},0.345));
+      /* kerbau membajak */
+      dyn(b => {
+        b.box(0,0.1,0,0.15,0.13,0.3,0x4d4744); b.box(0,0.15,0.19,0.1,0.1,0.11,0x454040);
+        b.beam([-0.04,0.24,0.2],[-0.14,0.28,0.16],0.015,0.004,4,0xd8d0bd); b.beam([0.04,0.24,0.2],[0.14,0.28,0.16],0.015,0.004,4,0xd8d0bd);
+        for (const [x,z,ph] of [[-0.05,0.1,0],[0.05,0.1,3.1],[-0.05,-0.1,3.1],[0.05,-0.1,0]]) b.swing([x,0.11,z],0.35,5,ph,() => b.beam([x,0,z],[x,0.11,z],0.022,0.028,4,0x3d3836));
+        b.beam([0,0.13,-0.15],[0,0.05,-0.36],0.012,0.012,3,0x8a6238); b.box(0,0.01,-0.37,0.18,0.03,0.04,0x6e4a28);
+        person(b,0,0,-0.52,0,{act:'walk',hat:'caping',s:1.1});
+      }, t => { const k = (t*0.12) % 2, f = k < 1; const x = f ? U.lerp(-7.6,-6.0,k) : U.lerp(-6.0,-7.6,k-1); return M.trs(x,0.33,1.88,f ? 1.5708 : -1.5708,1); });
+      /* orang-orangan sawah dan saung */
+      farm.beam([-5.7,0.33,2.35],[-5.7,0.65,2.35],0.012,0.012,4,0x7a5530); farm.beam([-5.82,0.55,2.35],[-5.58,0.55,2.35],0.012,0.012,4,0x7a5530);
+      farm.ball(-5.7,0.68,2.35,0.05,0.05,0.05,0xe6c27a); farm.cone(-5.7,0.7,2.35,0.1,0.07,7,0xc9402f); farm.box(-5.7,0.44,2.35,0.13,0.13,0.03,0x3b6ea5);
+    }
+    function hut(b,x,z,yaw,y) {
+      b.push(x,y === undefined ? H(x,z) : y,z,yaw);
+      for (const sx of [-0.2,0.2]) for (const sz of [-0.13,0.13]) b.cyl(sx,0,sz,0.015,0.018,0.34,4,0x8a6238);
+      b.box(0,0.09,0,0.44,0.025,0.3,0xa97b46); b.gable(0,0.33,0,0.55,0.16,0.42,0xa8843f,0x8a6238);
+      b.pop();
+    }
+    hut(farm,-4.0,1.15,0.1); person(folk,-4.0,H(-4.0,1.15)+0.11,1.15,0,{act:'sit',hat:'caping'});
+
+    /* ================= SAWAH TERASERING ================= */
+    {
+      const levels = lod ? 6 : 7;
+      for (let i = 0; i < levels; i++) {
+        const cx = -7.4 - i*0.04, cz = -0.75 - i*0.17, rx = 2.15 - i*(1.75/levels), rz = 1.55 - i*(1.27/levels);
+        const y = 0.36 + i*(1.3/levels) + 0.07, yb = 0.28;
+        const N = lod ? 26 : 44, ring = (a,k) => { const w = 1 + 0.12*Math.sin(a*3+i*0.7) + 0.06*Math.sin(a*5+i); return [cx+Math.cos(a)*rx*w*k, cz+Math.sin(a)*rz*w*k]; };
+        const water = [0x86c0b6,0x93c94f,0x74b23c,0xd6bd48][i%4];
+        for (let s = 0; s < N; s++) {
+          const a = s/N*TAU, b = (s+1)/N*TAU, o0 = ring(a,1), o1 = ring(b,1), i0 = ring(a,0.91), i1 = ring(b,0.91);
+          farm.quad([o0[0],yb,o0[1]],[o1[0],yb,o1[1]],[o1[0],y+0.025,o1[1]],[o0[0],y+0.025,o0[1]],i%2 ? 0x8b6136 : 0x7d5530);
+          farm.quad([o0[0],y+0.025,o0[1]],[o1[0],y+0.025,o1[1]],[i1[0],y+0.025,i1[1]],[i0[0],y+0.025,i0[1]],0x6f9a38);
+          farm.tri([i0[0],y,i0[1]],[i1[0],y,i1[1]],[cx,y,cz],water);
+        }
+        const n = Math.round((lod ? 14 : 34) * (1 - i/(levels+1)));
+        for (let k = 0; k < n; k++) { const q = ring(k/n*TAU,0.8); tuft(farm,q[0],y,q[1],i%4 === 3 ? 0xf0cc3c : 0x4f9e2f,0.07); }
+        if (i < 4) for (const a of [1.05+i*0.22, 2.15-i*0.1]) { const q = ring(a,0.84); person(folk,q[0],y,q[1],rnd(-0.8,0.8),{act:'work',hat:'caping',s:1.05}); }
+      }
+    }
+
+    /* ================= KEBUN TEH, SAYUR, KOPI, SAPI ================= */
+    {
+      for (let r = 0; r < 7; r++) {
+        for (let x = -4.7; x < -2.55; x += lod ? 0.24 : 0.15) {
+          const z = -3.65 + r*0.19 + Math.sin(x*2.4)*0.07;
+          farm.ball(x,H(x,z)+0.045,z,0.095,0.065,0.07,r%2 ? 0x3f8f34 : 0x4ea33a);
+        }
+      }
+      [[-4.3,-3.46],[-3.7,-3.09],[-3.1,-2.72],[-2.85,-3.3],[-4.0,-2.7]].forEach(([x,z]) => P(x,z,rnd(-0.6,0.6),{act:'carry',hat:'caping',s:1.2}));
+      /* sayur */
+      for (let r = 0; r < 5; r++) {
+        const z = -3.12 + r*0.19;
+        farm.box(0.18,H(0.18,z)-0.02,z,1.45,0.055,0.11,0x6e4a2e);
+        for (let x = -0.48; x < 0.9; x += lod ? 0.26 : 0.17) {
+          const y = H(x,z)+0.055;
+          if (r%2 === 0) { farm.ball(x,y,z,0.058,0.045,0.058,0x8fd061); farm.ball(x,y+0.02,z,0.032,0.03,0.032,0xc6e9a0); }
+          else { tuft(farm,x,y-0.02,z,0x3fa03a,0.1); farm.ball(x,y-0.01,z,0.022,0.022,0.022,0xf07f2a); }
+        }
+      }
+      P(-0.2,-2.84,0.4,{act:'work',hat:'caping',s:1.2}); P(0.55,-2.48,-0.7,{act:'work',hat:'caping',s:1.2}); P(0.98,-2.75,-1.6,{act:'carry',hat:'caping',s:1.2});
+      farm.box(1.05,H(1.05,-3.1),-3.1,0.18,0.1,0.14,0xa8743c,0x6fbf4a);
+      /* kopi */
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) {
+        const x = -0.5 + i*0.31 + (j%2)*0.1, z = -5.05 + j*0.27, y = H(x,z);
+        if (i > 3 && j > 1) continue;
+        veg.cyl(x,y,z,0.012,0.016,0.08,4,0x6b4a2a); veg.ball(x,y+0.15,z,0.11,0.13,0.11,0x1f6b32);
+        for (let k = 0; k < (lod ? 2 : 5); k++) { const a = rnd(0,6.28); veg.ball(x+Math.cos(a)*0.1,y+rnd(0.09,0.22),z+Math.sin(a)*0.1,0.02,0.02,0.02,0xd9352b); }
+      }
+      const yk = H(0.92,-4.2);
+      farm.box(0.92,yk,-4.2,0.36,0.02,0.34,0xcdb48a);
+      for (let k = 0; k < 26; k++) farm.ball(0.92+rnd(-0.15,0.15),yk+0.025,-4.2+rnd(-0.14,0.14),0.022,0.014,0.018,0x6b3f22);
+      P(0.85,-4.46,0.2,{act:'rake',hat:'caping',s:1.2}); P(-0.35,-4.35,1.2,{act:'carry',hat:'caping',s:1.2}); P(0.3,-4.75,-0.4,{act:'work',hat:'caping',s:1.2});
+      /* sapi perah */
+      const cow = (b,x,z,yaw) => {
+        b.push(x,H(x,z),z,yaw,1.15);
+        for (const lx of [-0.05,0.05]) for (const lz of [-0.1,0.1]) b.cyl(lx,0,lz,0.022,0.018,0.11,4,0xeeeae0);
+        b.box(0,0.1,0,0.15,0.12,0.29,0xf4f1ea);
+        b.box(0.078,0.12,-0.04,0.004,0.08,0.1,0x2b2725); b.box(-0.078,0.14,0.05,0.004,0.07,0.09,0x2b2725); b.box(0.01,0.221,0.04,0.09,0.004,0.11,0x2b2725);
+        b.ball(0,0.095,-0.06,0.035,0.025,0.04,0xf0a6a6);
+        b.swing([0,0.19,0.14],0.35,1.1,rnd(0,6),() => { b.box(0,0.14,0.2,0.09,0.09,0.12,0x2b2725); b.box(0,0.14,0.265,0.07,0.055,0.03,0xf0b6a6); b.cone(-0.04,0.23,0.18,0.014,0.04,4,0xe8dcc0); b.cone(0.04,0.23,0.18,0.014,0.04,4,0xe8dcc0); });
+        b.pop();
+      };
+      cow(farm,-3.75,-4.25,0.5); cow(farm,-3.1,-4.35,-1.2); cow(farm,-3.55,-4.75,2.4); cow(farm,-2.95,-4.95,0.9);
+      /* kandang */
+      const by = H(-4.0,-4.95);
+      town.box(-3.98,by,-5.02,0.55,0.25,0.32,0xb5483a); town.gable(-3.98,by+0.25,-5.02,0.64,0.18,0.42,0x7d7f85,0xa13d31); town.box(-3.98,by,-4.855,0.16,0.17,0.012,0x5a2a20);
+      const fx0 = -4.2, fx1 = -2.7, fz0 = -5.2, fz1 = -3.95;
+      const fence = (ax,az,bx,bz) => { const n = Math.ceil(Math.hypot(bx-ax,bz-az)/0.19); let prev = null;
+        for (let i = 0; i <= n; i++) { const x = U.lerp(ax,bx,i/n), z = U.lerp(az,bz,i/n), y = H(x,z); farm.cyl(x,y,z,0.012,0.012,0.13,4,0xdcc9a2); if (prev) farm.beam([prev[0],prev[1]+0.095,prev[2]],[x,y+0.095,z],0.008,0.008,3,0xdcc9a2); prev = [x,y,z]; } };
+      fence(fx0,fz0,fx1,fz0); fence(fx1,fz0,fx1,fz1); fence(fx1,fz1,fx0,fz1); fence(fx0,fz1,fx0,fz0);
+      P(-3.38,-4.3,1.9,{act:'work',hat:'topi',s:1.2}); farm.cyl(-3.25,H(-3.25,-4.33),-4.33,0.04,0.032,0.08,7,0xc8ccd2);
+    }
+
+    /* ================= WISATA GUNUNG ================= */
+    function tent(b,x,z,yaw,c) { b.push(x,H(x,z),z,yaw); b.gable(0,0,0,0.38,0.23,0.32,c,0x3a3f4a); b.pop(); }
+    tent(town,-4.15,-6.4,0.4,0xf2792b); tent(town,-3.55,-6.45,-0.5,0x2f8fd1); tent(town,-4.25,-5.9,1.5,0xe8c32e);
+    P(-3.75,-6.1,0.2,{act:'wave',s:1.2}); P(-3.45,-5.95,-0.9,{act:'sit',s:1.2}); P(-4.55,-6.1,0.8,{act:'carry',hat:'topi',s:1.2});
+    { const y = H(-3.75,-5.85); town.cone(-3.75,y,-5.85,0.06,0.04,5,0x6b4a2a); town.swing([-3.75,y+0.03,-5.85],0.12,9,0,() => town.cone(-3.75,y+0.03,-5.85,0.035,0.11,5,0xff8a1f)); }
+    /* pendaki dan bendera puncak */
+    [[-5.55,-4.3],[-6.0,-4.55],[-6.45,-4.75]].forEach(([x,z]) => P(x,z,-1.1,{act:'carry',hat:'topi',s:1.15}));
+    { const x = -6.78, z = -5.3, y = H(x,z); town.cyl(x,y,z,0.012,0.012,0.55,4,0xd8d8d8);
+      town.bob(0.012,5,0,() => { town.box(x+0.13,y+0.46,z,0.24,0.08,0.012,0xd9261c); town.box(x+0.13,y+0.38,z,0.24,0.08,0.012,0xf7f7f7); }); }
+
+    /* ================= RUMAH, SEKOLAH, WARUNG ================= */
+    function house(b,x,z,yaw,s) {
+      b.push(x,H(x,z),z,yaw,s || 1);
+      const wall = pick([0xf3e6c8,0xe9efe6,0xf2d5b8,0xcfe0ee,0xf7f1e1]), roof = pick([0xb8472f,0xc75b32,0x8f3b2b,0x9a5a35,0x6f7682]);
+      b.box(0,-0.03,0,0.46,0.27,0.34,wall);
+      if (R() < 0.5) b.gable(0,0.24,0,0.56,0.19,0.46,roof,wall); else b.hip(0,0.24,0,0.58,0.2,0.46,roof);
+      b.box(0.08,0,0.172,0.09,0.15,0.008,0x6a4328);
+      b.box(-0.11,0.09,0.172,0.1,0.08,0.008,0x4d7f9e); b.box(0.236,0.09,0,0.008,0.08,0.11,0x4d7f9e); b.box(-0.236,0.09,0,0.008,0.08,0.11,0x4d7f9e);
+      b.pop();
+    }
+    [[1.35,0.1],[2.05,0.0],[2.75,0.05],[3.5,-0.05],[4.3,0.9],[4.75,0.35],[1.45,0.95],[2.15,1.1],[4.05,1.35],[4.85,1.4],[4.55,2.35],[-3.1,1.85],[-2.55,2.4],[-3.15,2.75],[-2.7,1.75]]
+      .forEach(([x,z],i) => house(town,x,z,i%5 === 0 ? 0.25 : rnd(-0.12,0.12),i > 10 ? 0.9 : 1));
+    /* sekolah dengan bendera */
+    { const y = H(4.55,-0.25)-0.02;
+      town.box(4.35,y,-0.3,0.8,0.26,0.28,0xf7f4ea); town.gable(4.35,y+0.26,-0.3,0.9,0.16,0.38,0xc0392b,0xf7f4ea);
+      for (let i = -3; i <= 3; i += 2) town.box(4.35+i*0.1,y+0.08,-0.158,0.11,0.1,0.006,0x2f5f86);
+      town.cyl(4.95,y,-0.05,0.008,0.008,0.55,4,0xdddddd); town.bob(0.01,4,1,() => { town.box(5.04,y+0.48,-0.05,0.17,0.055,0.01,0xd9261c); town.box(5.04,y+0.425,-0.05,0.17,0.055,0.01,0xf8f8f8); }); }
+    /* warung */
+    function stall(b,x,z,yaw,c,goods) {
+      b.push(x,H(x,z),z,yaw);
+      for (const sx of [-0.19,0.19]) for (const sz of [-0.11,0.11]) b.cyl(sx,0,sz,0.012,0.012,sz > 0 ? 0.27 : 0.34,4,0x8a6238);
+      b.box(0,0.09,0.03,0.4,0.03,0.18,0xb98a50);
+      for (let i = 0; i < 5; i++) { const x0 = -0.23+i*0.092, x1 = x0+0.092; b.quad([x0,0.26,0.19],[x1,0.26,0.19],[x1,0.37,-0.15],[x0,0.37,-0.15],i%2 ? 0xfaf6ee : c); }
+      for (let i = 0; i < 9; i++) b.ball(-0.15+(i%5)*0.075,0.14,(i < 5 ? 0.0 : 0.075),0.028,0.028,0.028,goods[i%goods.length]);
+      b.pop();
+    }
+    const GOODS = [[0xd9352b,0xf07f2a],[0x6fbf4a,0x2f8f3a],[0xf2d02e,0xf0a82a],[0x7b4fb5,0xd9352b],[0x9fb4c4,0x6f8797]];
+    [[1.55,1.8],[2.3,1.75],[3.1,1.8],[1.6,2.75],[3.15,2.75]].forEach(([x,z],i) => {
+      const yaw = i < 3 ? 0 : Math.PI;
+      stall(town,x,z,yaw,[0xd9463e,0x2f7fd1,0x2f9e6e,0xe97b3a,0x8e5ea2][i],GOODS[i]);
+      P(x,z-(i < 3 ? 0.2 : -0.2),yaw,{act:'wave',s:1.15});
+      P(x+rnd(-0.1,0.1),z+(i < 3 ? 0.28 : -0.28),yaw+Math.PI,{act:pick(['idle','carry']),s:1.15});
+    });
+    stall(town,3.1,0.55,0.2,0xe9b32b,GOODS[2]); P(3.1,0.35,0.2,{act:'idle',s:1.15}); P(3.2,0.85,3.3,{act:'carry',s:1.15});
+    const walker = (x0,z0,x1,z1,speed,off,o) => dyn(b => person(b,0,0,0,0,Object.assign({act:'walk',s:1.15},o)), t => {
+      const k = (t*speed+off) % 2, f = k < 1, u = f ? k : 2-k, x = U.lerp(x0,x1,u), z = U.lerp(z0,z1,u);
+      return M.trs(x,H(x,z),z,Math.atan2((x1-x0)*(f?1:-1),(z1-z0)*(f?1:-1)),1);
+    });
+    walker(1.35,2.25,3.4,2.28,0.14,0,{}); walker(3.4,2.4,1.5,2.45,0.11,0.7,{hat:'kerudung'}); walker(1.4,0.55,2.6,0.55,0.12,1.2,{}); walker(3.6,1.0,3.65,2.2,0.15,0.3,{});
+
+    /* ================= INDUSTRI & GUDANG ================= */
+    {
+      const y = 0.31;
+      town.box(7.35,y,1.35,1.45,0.48,0.8,0xcfd2d3);
+      for (let i = 0; i < 4; i++) { const x0 = 6.63+i*0.362, x1 = x0+0.362, t = y+0.48;
+        town.quad([x0,t,1.75],[x1,t,1.75],[x1,t,0.95],[x0,t,0.95],0xaab0b4);
+        town.quad([x0,t,1.75],[x1,t+0.2,1.75],[x1,t+0.2,0.95],[x0,t,0.95],0x7d868d);
+        town.quad([x1,t,1.75],[x1,t,0.95],[x1,t+0.2,0.95],[x1,t+0.2,1.75],0x5f93b5);
+        town.tri([x0,t,1.75],[x1,t,1.75],[x1,t+0.2,1.75],0xcfd2d3); town.tri([x0,t,0.95],[x1,t+0.2,0.95],[x1,t,0.95],0xcfd2d3);
+        town.box(x0+0.18,y+0.2,1.756,0.17,0.13,0.008,0x4d7f9e);
+      }
+      for (const [x,z] of [[8.35,1.05],[8.7,1.05]]) {
+        town.cyl(x,y,z,0.085,0.12,1.15,9,0xd8d4cc); town.cyl(x,y+0.82,z,0.098,0.102,0.1,9,0xd9463e); town.cyl(x,y+1.04,z,0.092,0.096,0.1,9,0xd9463e);
+      }
+      const shed = (x,z,w,d,c) => { const N = 8; town.box(x,y,z,w,0.2,d,0xbfc2bd);
+        for (let i = 0; i < N; i++) { const a = i/N*Math.PI, b = (i+1)/N*Math.PI;
+          const A = [-Math.cos(a)*d/2, Math.sin(a)*0.26], B = [-Math.cos(b)*d/2, Math.sin(b)*0.26];
+          town.quad([x-w/2,y+0.2+A[1],z+A[0]],[x+w/2,y+0.2+A[1],z+A[0]],[x+w/2,y+0.2+B[1],z+B[0]],[x-w/2,y+0.2+B[1],z+B[0]],c);
+          town.tri([x+w/2,y+0.2,z],[x+w/2,y+0.2+A[1],z+A[0]],[x+w/2,y+0.2+B[1],z+B[0]],0x9ea3a0);
+          town.tri([x-w/2,y+0.2,z],[x-w/2,y+0.2+B[1],z+B[0]],[x-w/2,y+0.2+A[1],z+A[0]],0x9ea3a0); }
+        town.box(x+w/2+0.005,y,z,0.008,0.17,d*0.4,0x4f5358); };
+      shed(9.75,1.25,1.25,0.7,0x6f94a8); shed(10.0,2.45,1.1,0.6,0xa7795b); shed(7.0,2.55,0.95,0.55,0x8d9a8a);
+      for (let i = 0; i < 10; i++) town.box(8.0+(i%4)*0.2,y+Math.floor(i/8)*0.14,2.25+Math.floor((i%8)/4)*0.2,0.16,0.13,0.16,pick([0xb98a50,0xa8743c,0xc99a5c]));
+      [[7.85,2.0],[8.85,2.35],[9.15,1.9]].forEach(([x,z]) => P(x,z,rnd(-2,2),{act:'carry',hat:'topi',shirt:0xf2b134,s:1.15}));
+      walker(7.6,2.15,9.0,2.7,0.13,0.5,{hat:'topi',shirt:0xe97b3a});
+      /* asap */
+      for (let i = 0; i < 6; i++) dyn(b => b.ball(0,0,0,0.085,0.07,0.085,0xd3d7dc), t => { const k = (t*0.22 + i/6) % 1, x = i%2 ? 8.35 : 8.7;
+        return M.trs(x+k*0.7,1.5+k*1.0,1.05-k*0.15,0,0.4+Math.sin(k*Math.PI)*0.9); });
+    }
+
+    /* ================= KENDARAAN ================= */
+    function vehicle(b,c,truck) {
+      if (truck) { b.box(0,0.07,-0.07,0.19,0.17,0.28,0xf1efe8); b.box(0,0.06,0.15,0.19,0.15,0.13,c); b.box(0,0.14,0.218,0.15,0.05,0.008,0x335a73); }
+      else { b.box(0,0.055,0,0.17,0.08,0.34,c); b.box(0,0.13,-0.02,0.15,0.08,0.18,c); b.box(0,0.145,0.073,0.13,0.05,0.008,0x335a73); }
+      for (const x of [-0.095,0.095]) for (const z of [-0.11,0.12]) b.beam([x-0.018,0.045,z],[x+0.018,0.045,z],0.045,0.045,7,0x25262a,true);
+    }
+    const drive = (n,speed,off,c,truck,dir) => {
+      const r = ROADS[n], { ys } = roadY[n];
+      dyn(b => vehicle(b,c,truck), t => {
+        let k = ((t*speed+off) % 1 + 1) % 1; if (dir < 0) k = 1-k;
+        const f = k*(r.length-1.001), i = f|0, u = f-i, a = r[i], b = r[i+1];
+        const yaw = Math.atan2((b.x-a.x)*dir,(b.z-a.z)*dir), side = 0.085;
+        return M.trs(U.lerp(a.x,b.x,u) - Math.cos(yaw)*side, U.lerp(ys[i],ys[i+1],u), U.lerp(a.z,b.z,u) + Math.sin(yaw)*side, yaw, 1);
+      });
+    };
+    drive(0,0.028,0.1,0x2f7fd1,true,1); drive(0,0.036,0.55,0xd9463e,false,1); drive(0,0.031,0.3,0xf2b134,true,-1); drive(0,0.042,0.8,0x2f9e6e,false,-1); drive(1,0.05,0.2,0xe97b3a,true,1);
+
+    /* ================= PERAHU ================= */
+    function boat(b,len,wid,hull,o) {
+      o = o || {};
+      const l = len/2, w = wid/2, top = 0.075;
+      const T0 = [[0,top+0.03,l],[w,top,l*0.5],[w,top,-l*0.55],[0,top+0.015,-l],[-w,top,-l*0.55],[-w,top,l*0.5]];
+      const B0 = T0.map(p => [p[0]*0.55,-0.02,p[2]*0.8]);
+      for (let i = 0; i < 6; i++) { const j = (i+1)%6; b.quad(B0[i],B0[j],T0[j],T0[i],hull); b.tri([0,top-0.025,0],T0[i],T0[j],o.deck || 0xc8975a); }
+      if (o.stripe) { b.beam(T0[0],T0[1],0.012,0.012,3,o.stripe); b.beam(T0[1],T0[2],0.012,0.012,3,o.stripe); b.beam(T0[0],T0[5],0.012,0.012,3,o.stripe); b.beam(T0[5],T0[4],0.012,0.012,3,o.stripe); }
+      if (o.sail) { b.cyl(0,top,0.02,0.01,0.012,0.55,4,0x6b4a2a); b.tri([0,0.62,0.02],[0,0.15,0.02],[0,0.15,-l*0.85],o.sail); b.tri([0,0.55,0.03],[0,0.13,l*0.75],[0,0.15,0.03],o.sail); }
+      if (o.canopy) { for (const x of [-w*0.75,w*0.75]) for (const z of [-l*0.4,l*0.15]) b.cyl(x,top,z,0.008,0.008,0.25,4,0x7a5530); b.gable(0,top+0.24,-l*0.13,wid*1.05,0.07,len*0.42,o.canopy,o.canopy); }
+      if (o.outrigger) for (const s of [-1,1]) { b.beam([s*(w+0.13),0.01,-l*0.5],[s*(w+0.13),0.01,l*0.55],0.018,0.018,5,0xe8d9b0); for (const z of [-l*0.25,l*0.25]) b.beam([0,top,z],[s*(w+0.13),0.02,z],0.008,0.008,3,0x8a6238); }
+      if (o.cargo) o.cargo.forEach((c,i) => b.ball((i%2 ? 0.045 : -0.045),top+0.025,l*0.45-Math.floor(i/2)*0.085,0.045,0.038,0.045,c));
+    }
+    /* path: daftar [x,z] ; bolak-balik */
+    function sail(path, waterY, speed, off, make) {
+      const pts = path.length > 1 ? T.spline(path.map(p => [p[0],p[1],0,0]),0.1) : null;
+      dyn(make, t => {
+        const bobY = Math.sin(t*2+off*7)*0.008, roll = Math.sin(t*1.3+off*5)*0.05;
+        if (!pts) return M.trs(path[0][0],waterY+bobY,path[0][1],off*6+roll,1);
+        const n = pts.length-1, k = ((t*speed/n*10 + off) % 2 + 2) % 2, f = k < 1, u = (f ? k : 2-k)*(n-0.001), i = u|0, a = pts[i], b = pts[i+1], q = u-i;
+        const x = U.lerp(a.x,b.x,q), z = U.lerp(a.z,b.z,q), rv = waterY === null ? T.nearRiver(x,z) : null;
+        return M.trs(x,(rv ? rv.y+0.012 : waterY)+bobY,z,Math.atan2((b.x-a.x)*(f?1:-1),(b.z-a.z)*(f?1:-1)),1);
+      });
+    }
+    /* sungai: nelayan, transportasi, pasar terapung */
+    sail([[-1.48,0.55]],0.30,0,0.2,b => { boat(b,0.55,0.2,0x7a4a28,{stripe:0x2f7fd1}); person(b,0,0.055,0.14,0.9,{act:'fish',hat:'caping'}); person(b,0,0.055,-0.12,-1.2,{act:'sit',hat:'caping'}); });
+    sail([[-0.95,-0.5],[-1.7,0.7],[-1.2,1.9],[0.0,3.1],[0.33,4.2]],null,0.36,0.35,b => { boat(b,0.62,0.22,0x2f7fd1,{canopy:0xf2b134,stripe:0xf8f8f8}); person(b,0,0.055,-0.23,0,{act:'sit',hat:'caping'}); person(b,0,0.055,-0.02,0,{act:'sit'}); person(b,0,0.055,0.13,0,{act:'sit',hat:'kerudung'}); });
+    [[-0.55,2.4,0xf2d02e,0.19],[-0.3,2.75,0xd9352b,0.17],[-0.85,2.25,0x6fbf4a,0.18]].forEach(([x,z,c,y],i) => {
+      const rv = T.nearRiver(x,z);
+      sail([[x,z]],(rv ? rv.y : y)+0.012,0,0.1+i*0.31,b => { boat(b,0.48,0.19,0x8a5a32,{cargo:[c,0x6fbf4a,c,0xf07f2a]}); person(b,0,0.055,-0.12,0,{act:i === 1 ? 'wave' : 'sit',hat:'caping'}); });
+    });
+    P(-0.05,2.05,-2.2,{act:'carry'});
+    /* keramba */
+    function cage(b,x,y,z,s,nx,nz) {
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+        const cx = x+(i-(nx-1)/2)*s, cz = z+(j-(nz-1)/2)*s;
+        b.bob(0.006,1.8,i+j,() => {
+          for (const [dx,dz,w,d] of [[0,-s/2,s+0.04,0.04],[0,s/2,s+0.04,0.04],[-s/2,0,0.04,s],[s/2,0,0.04,s]]) b.box(cx+dx,y-0.012,cz+dz,w,0.045,d,0xb98a50);
+          for (const sx of [-1,1]) for (const sz of [-1,1]) b.beam([cx+sx*s/2,y,cz+sz*s/2],[cx+sx*s/2,y+0.1,cz+sz*s/2],0.011,0.011,4,0x2f7fd1);
+          for (let k = 1; k < 4; k++) { const o = -s/2+k*s/4; b.box(cx+o,y+0.006,cz,0.006,0.004,s,0x44535a); b.box(cx,y+0.006,cz+o,s,0.004,0.006,0x44535a); }
+        });
+        for (let k = 0; k < 3; k++) { const fx = cx+rnd(-0.08,0.08), fz = cz+rnd(-0.08,0.08); b.bob(0.025,rnd(3,5),rnd(0,6),() => b.ball(fx,y+0.01,fz,0.045,0.015,0.018,pick([0xf08a3a,0xd8dde0]))); }
+      }
+    }
+    { const rv = T.nearRiver(-0.75,-0.1); cage(farm,-0.74,rv.y+0.012,-0.08,0.24,1,2); P(-0.28,-0.05,-1.6,{act:'work',hat:'caping'}); }
+    cage(farm,5.05,1.355,-2.75,0.34,3,2);
+    sail([[5.05,-2.15]],1.36,0,0.26,b => { boat(b,0.45,0.17,0x2f9e6e); person(b,0,0.05,0,0,{act:'work',hat:'caping'}); });
+    sail([[3.35,-3.85]],1.36,0,0.62,b => { boat(b,0.45,0.17,0x8a5a32,{stripe:0xd9463e}); person(b,0,0.05,0.08,1.5,{act:'fish',hat:'caping'}); });
+    sail([[2.9,-3.2],[3.2,-2.65],[3.8,-2.35],[3.9,-3.0],[3.3,-3.35]],1.36,0.22,0.1,b => { boat(b,0.55,0.22,0xd9463e,{canopy:0xf8f4e8,stripe:0xf2d02e}); person(b,0,0.055,-0.2,0,{act:'sit',hat:'topi'}); person(b,0,0.055,0.02,0,{act:'sit'}); person(b,0,0.055,0.17,0.5,{act:'wave'}); });
+    /* dermaga danau */
+    for (let i = 0; i < 8; i++) { town.box(4.35+0.0,1.4,-4.62+i*0.11,0.34,0.025,0.095,i%2 ? 0xa97b46 : 0x956a3a); if (i%3 === 1) for (const s of [-0.15,0.15]) town.cyl(4.35+s,1.1,-4.62+i*0.11,0.018,0.018,0.36,4,0x6b4a2a); }
+    P(4.35,-3.9,0.1,{act:'fish',hat:'topi'},1.425); hut(town,5.45,-4.35,-0.2); P(2.35,-3.9,1.4,{act:'idle'});
+    /* laut: nelayan, wisata */
+    [[[-9.9,6.2],[-8.2,7.0],[-7.0,6.4]],[[-8.8,8.1],[-6.3,7.8]],[[-1.9,7.9],[1.6,8.2]]].forEach((path,i) =>
+      sail(path,T.SEA+0.015,0.18,i*0.37,b => { boat(b,0.8,0.22,[0x2f7fd1,0xf8f6ee,0x2f9e6e][i],{outrigger:true,sail:[0xf6f1e1,0xe8553f,0xf2b134][i],stripe:0xd9463e});
+        person(b,0,0.055,0.17,rnd(-1.5,1.5),{act:'work',hat:'caping'}); person(b,0,0.055,-0.24,rnd(-1,1),{act:'fish',hat:'caping'}); }));
+    sail([[1.2,6.0],[3.0,6.5],[4.7,5.8]],T.SEA+0.015,0.3,0.4,b => { boat(b,0.65,0.25,0xf2d02e,{canopy:0xd9463e}); person(b,0,0.055,-0.22,0,{act:'sit',hat:'topi'}); person(b,0,0.055,0.0,0.7,{act:'wave'}); person(b,0,0.055,0.18,-0.4,{act:'sit'}); });
+    /* nelayan di pantai + jemuran ikan */
+    { const bx = -6.2, bz = T.coastZ(-6.2)-0.28;
+      farm.push(bx,H(bx,bz)+0.02,bz,1.2); boat(farm,0.6,0.2,0x2f7fd1,{outrigger:true,stripe:0xf2d02e}); farm.pop();
+      P(-6.65,4.55,1.4,{act:'work',hat:'caping'}); P(-5.75,4.5,-1.3,{act:'carry',hat:'caping'});
+      for (const x of [-7.05,-6.75]) { const y = H(x,4.05); farm.box(x,y+0.09,4.05,0.24,0.012,0.18,0x9c7a4a); for (const s of [-0.1,0.1]) farm.cyl(x+s,y,4.05,0.01,0.01,0.1,4,0x6b4a2a);
+        for (let k = 0; k < 6; k++) farm.ball(x-0.08+(k%3)*0.08,y+0.11,4.01+Math.floor(k/3)*0.08,0.032,0.01,0.014,0xc9d2d8); } }
+
+    /* ================= TAMBAK GARAM ================= */
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) {
+      const x = -11.35+i*0.72, z = 3.96+j*0.46, y = 0.08;
+      farm.box(x,y-0.08,z,0.64,0.09,0.38,0x8d7458,[0x9ccfd6,0xc9e4e2,0xf1f4ef,0xb4dade,0xe2eeea][(i+j*2)%5]);
+      for (const [dx,dz,w,d] of [[0,-0.205,0.72,0.045],[0,0.205,0.72,0.045],[-0.34,0,0.045,0.41],[0.34,0,0.045,0.41]]) farm.box(x+dx,y-0.06,z+dz,w,0.1,d,0xa98a62);
+      if ((i+j)%2 === 0) for (let k = 0; k < 3; k++) farm.cone(x-0.18+k*0.18,y+0.01,z,0.07,0.11,7,0xffffff);
+    }
+    [[-10.9,3.98],[-9.5,4.4],[-8.75,3.95],[-10.1,4.42]].forEach(([x,z]) => P(x,z,rnd(-1.5,1.5),{act:'rake',hat:'caping',s:1.15},0.09));
+    hut(town,-7.55,4.05,0.1); for (let k = 0; k < 5; k++) town.ball(-7.62+(k%3)*0.09,H(-7.6,4.05)+0.14,4.0+Math.floor(k/3)*0.09,0.045,0.04,0.045,0xf2efe4);
+
+    /* ================= RUMPUT LAUT ================= */
+    for (let r = 0; r < 6; r++) {
+      const z = 5.85+r*0.24;
+      farm.box(-4.1,T.SEA-0.012,z,2.5,0.008,0.012,0xdfe8e4);
+      for (let x = -5.35; x <= -2.84; x += lod ? 0.5 : 0.25) {
+        farm.ball(x,T.SEA-0.005,z,0.04,0.026,0.04,r%2 ? 0x8a5b2e : 0x4f8a2e);
+        farm.bob(0.008,2,x*3+r,() => farm.ball(x+0.12,T.SEA+0.008,z,0.07,0.014,0.038,r%2 ? 0x7f9a2a : 0x9c6b2f));
+      }
+      for (const x of [-5.4,-2.8]) farm.bob(0.012,2,r,() => farm.ball(x,T.SEA+0.03,z,0.045,0.045,0.045,0xf2792b));
+    }
+    sail([[-4.75,6.45]],T.SEA+0.015,0,0.27,b => { boat(b,0.5,0.19,0xf2b134); person(b,0,0.05,0,1.2,{act:'work',hat:'caping'}); });
+    sail([[-3.25,6.92]],T.SEA+0.015,0,0.76,b => { boat(b,0.5,0.19,0x2f7fd1,{cargo:[0x6f8f2a,0x8a5b2e]}); person(b,0,0.05,-0.1,-1.8,{act:'work',hat:'caping'}); });
+
+    /* ================= PELABUHAN ================= */
+    {
+      const dk = 0.2;
+      const deck = (x,z,w,d) => { town.box(x,dk-0.07,z,w,0.08,d,0x9a9a98,0xbcbcb8); for (let px = x-w/2+0.08; px < x+w/2; px += 0.42) for (let pz = z-d/2+0.08; pz < z+d/2; pz += 0.42) town.cyl(px,-0.7,pz,0.035,0.04,0.85,5,0x6d6a64); };
+      deck(8.9,5.0,5.2,0.5); deck(7.4,6.0,0.55,1.7); deck(10.3,5.9,0.5,1.5);
+      const CC = [0xd9463e,0x2f7fd1,0x2f9e6e,0xf2b134,0xe97b3a];
+      for (let i = 0; i < 16; i++) { const x = 6.35+(i%4)*0.4, z = 3.9+Math.floor((i%8)/4)*0.27; town.box(x,0.2+Math.floor(i/8)*0.17,z,0.35,0.16,0.2,pick(CC)); }
+      const crane = (x,z) => { for (const s of [-0.14,0.14]) for (const q of [-0.1,0.1]) town.cyl(x+s,dk,z+q,0.018,0.022,0.72,4,0xf2b134);
+        town.box(x,dk+0.72,z,0.36,0.09,0.28,0xf2b134); town.beam([x,dk+0.84,z-0.3],[x,dk+0.84,z+0.95],0.032,0.025,4,0xe89a1e);
+        town.swing([x,dk+0.83,z+0.8],0.2,1.3,x,() => { town.beam([x,dk+0.83,z+0.8],[x,dk+0.43,z+0.8],0.004,0.004,3,0x333333); town.box(x,dk+0.32,z+0.8,0.2,0.11,0.14,0xd9463e); }); };
+      crane(8.35,4.97); crane(9.55,4.97);
+      sail([[8.85,6.35]],T.SEA+0.03,0,0.2618,b => { /* kapal barang, haluan ke timur */
+        b.push(0,0,0,0,1); boat(b,2.3,0.62,0x23456b,{deck:0xa33b30,stripe:0xf4f4ee});
+        b.box(0,0.05,-0.72,0.42,0.28,0.34,0xf4f4ee); b.box(0,0.33,-0.72,0.34,0.14,0.24,0xf4f4ee); b.box(0,0.36,-0.595,0.28,0.065,0.008,0x335a73); b.cyl(0,0.47,-0.76,0.055,0.065,0.18,8,0xd9463e);
+        for (let i = 0; i < 12; i++) b.box(-0.13+(i%2)*0.26,0.06+Math.floor(i/6)*0.13,-0.28+Math.floor((i%6)/2)*0.32,0.23,0.12,0.29,CC[(i*3)%5]); b.pop(); });
+      /* mercusuar */
+      { const x = 11.45, z = 4.45, y = H(x,z); for (let i = 0; i < 5; i++) town.cyl(x,y+i*0.24,z,0.17-i*0.018-0.018,0.17-i*0.018,0.24,10,i%2 ? 0xd9463e : 0xf7f7f2);
+        town.cyl(x,y+1.2,z,0.1,0.1,0.14,8,0xffe36b); town.cone(x,y+1.34,z,0.14,0.14,8,0xb8362c); }
+      [[6.6,4.55],[7.4,5.3],[7.35,6.4],[8.9,4.85],[10.3,5.55],[10.9,4.85]].forEach(([x,z]) => P(x,z,rnd(-3,3),{act:pick(['carry','carry','wave']),hat:'topi',shirt:0xf2b134,s:1.15},dk+0.012));
+      walker(6.8,4.72,8.0,4.72,0.12,0.2,{act:'carry',hat:'topi'});
+    }
+
+    /* ================= WISATA BAHARI ================= */
+    {
+      [[2.2,4.55,0xd9463e],[2.85,4.75,0x2f7fd1],[3.75,4.55,0xf2b134],[4.55,4.7,0x2f9e6e]].forEach(([x,z,c],i) => {
+        const y = H(x,z);
+        town.beam([x,y,z],[x+0.03,y+0.37,z],0.01,0.01,4,0xe8e4da);
+        for (let k = 0; k < 8; k++) { const a = k/8*TAU, b = (k+1)/8*TAU; town.tri([x+0.035,y+0.45,z],[x+Math.cos(a)*0.24,y+0.33,z+Math.sin(a)*0.24],[x+Math.cos(b)*0.24,y+0.33,z+Math.sin(b)*0.24],k%2 ? 0xfaf6ee : c); }
+        town.box(x+0.18,y+0.004,z+0.03,0.13,0.012,0.24,c); P(x+0.18,z+0.0,0.1,{act:i%2 ? 'sit' : 'wave'});
+        P(x-0.22,z+rnd(-0.1,0.14),rnd(-1,1),{act:i%2 ? 'idle' : 'sit'});
+      });
+      stall(town,1.45,4.25,0.15,0xe97b3a,GOODS[2]); P(1.45,4.05,0.15,{act:'wave',hat:'topi'});
+      walker(1.7,4.62,5.0,4.45,0.07,0.9,{hat:'topi'});
+      for (const [x,z] of [[2.6,5.45],[3.5,5.65],[4.2,5.35]]) folk.bob(0.016,2.4,x,() => { folk.ball(x,T.SEA+0.025,z,0.05,0.045,0.05,0xc98a5e); folk.box(x,T.SEA+0.035,z+0.04,0.075,0.027,0.02,0x35c9d6); folk.cyl(x+0.052,T.SEA+0.03,z,0.008,0.008,0.1,4,0xf2792b); });
+      /* terumbu karang & ikan */
+      for (let i = 0; i < (lod ? 50 : 170); i++) {
+        const x = rnd(0.9,5.2), z = rnd(5.55,7.3), y = T.height(x,z), c = pick([0xf06a8a,0xf29a3a,0xb06ad0,0x4fc7b0,0xf2d04a]);
+        if (R() < 0.55) farm.ball(x,y+0.02,z,rnd(0.03,0.075),rnd(0.02,0.055),rnd(0.03,0.075),c); else farm.cone(x,y-0.01,z,0.025,rnd(0.07,0.13),5,c);
+      }
+      for (let i = 0; i < 4; i++) dyn(b => { b.ball(0,0,0,0.025,0.035,0.075,i%2 ? 0xf2792b : 0xf2d02e); b.tri([0,0,-0.06],[0,0.04,-0.12],[0,-0.04,-0.12],0xffffff); },
+        t => { const a = t*0.6+i*1.6; return M.trs(2.9+Math.cos(a)*1.2,-0.18-i*0.04,6.3+Math.sin(a)*0.55,Math.atan2(-Math.sin(a)*1.2,Math.cos(a)*0.55),1); });
+    }
+
+    /* ================= HUTAN ================= */
+    {
+      /* madu hutan */
+      const hx = 7.3, hz = -1.85, hy = H(hx,hz);
+      veg.cyl(hx,hy,hz,0.06,0.11,0.75,7,0x6b4a2a); veg.ball(hx,hy+0.98,hz,0.42,0.3,0.4,0x2c7a34,1); veg.ball(hx-0.22,hy+0.84,hz,0.23,0.18,0.22,0x3c8f3a,1);
+      veg.beam([hx,hy+0.6,hz],[hx+0.35,hy+0.72,hz+0.22],0.025,0.015,4,0x6b4a2a); veg.ball(hx+0.3,hy+0.56,hz+0.19,0.075,0.12,0.06,0xe8a51f);
+      for (let i = 0; i < 6; i++) dyn(b => b.ball(0,0,0,0.014,0.012,0.018,i%2 ? 0xf2c22e : 0x4a3a14), t => { const a = t*3+i; return M.trs(hx+0.3+Math.cos(a+i)*0.15,hy+0.58+Math.sin(a*1.7)*0.1,hz+0.19+Math.sin(a)*0.13,-a,1); });
+      P(7.62,-1.45,-2.4,{act:'wave',hat:'caping',s:1.15}); P(7.05,-1.42,0.4,{act:'work',hat:'caping',s:1.15}); P(7.9,-1.8,-1.4,{act:'carry',hat:'topi',s:1.15});
+      for (let i = 0; i < 4; i++) { const y = H(7.45,-1.25)+0.02+i*0.025; farm.beam([7.35,y,-1.2-i*0.01],[7.75,y,-1.3-i*0.01],0.013,0.013,4,0xd9b56a); }
+      for (let i = 0; i < 4; i++) farm.cyl(6.92+i*0.08,H(7,-1.2),-1.16,0.022,0.027,0.07,6,0xe89a1e);
+      /* ekowisata: menara & jembatan kayu */
+      const tx = 9.45, tz = -3.25, ty = H(tx,tz);
+      for (const sx of [-0.18,0.18]) for (const sz of [-0.18,0.18]) town.beam([tx+sx*1.3,ty-0.1,tz+sz*1.3],[tx+sx,ty+0.85,tz+sz],0.022,0.018,4,0x8a6238);
+      town.box(tx,ty+0.84,tz,0.5,0.04,0.5,0xa97b46); for (const sx of [-0.22,0.22]) for (const sz of [-0.22,0.22]) town.cyl(tx+sx,ty+0.86,tz+sz,0.012,0.012,0.34,4,0x8a6238);
+      town.hip(tx,ty+1.2,tz,0.62,0.22,0.62,0x7d5a30); person(town,tx-0.08,ty+0.88,tz+0.12,0.3,{act:'wave',hat:'topi'}); person(town,tx+0.12,ty+0.88,tz+0.08,-0.5,{act:'fish'});
+      const walk = T.spline([[7.9,-2.9,0,0],[8.6,-2.55,0,0],[9.35,-2.65,0,0],[10.2,-2.2,0,0]],0.16);
+      walk.forEach((p,i) => { if (i === walk.length-1) return; const q = walk[i+1], yaw = Math.atan2(q.x-p.x,q.z-p.z);
+        town.push(p.x,H(p.x,p.z)+0.07,p.z,yaw); town.box(0,0,0,0.3,0.025,0.13,i%2 ? 0xb4854c : 0x9c713e); if (i%3 === 0) for (const s of [-0.14,0.14]) town.cyl(s,-0.1,0,0.012,0.012,0.22,4,0x7a5530); town.pop(); });
+      walker(8.1,-2.8,9.0,-2.58,0.1,0.2,{hat:'topi'});
+      P(9.5,-2.6,0.5,{act:'idle',hat:'topi',s:1.15},H(9.5,-2.6)+0.1);
+      /* orangutan */
+      const ox = 8.45, oz = -3.35, oy = H(ox,oz);
+      veg.cyl(ox,oy,oz,0.035,0.06,0.8,6,0x6b4a2a); veg.beam([ox,oy+0.75,oz],[ox+0.55,oy+0.85,oz+0.15],0.024,0.014,4,0x6b4a2a); veg.ball(ox,oy+0.95,oz,0.3,0.2,0.3,0x2f7d32,1);
+      veg.swing([ox+0.38,oy+0.82,oz+0.1],0.35,1.6,0,() => { const x = ox+0.38, z = oz+0.1, c = 0xc4561f;
+        veg.beam([x,oy+0.82,z],[x,oy+0.62,z],0.018,0.025,5,c); veg.ball(x,oy+0.55,z,0.085,0.11,0.07,c,1); veg.ball(x,oy+0.69,z+0.045,0.06,0.058,0.055,c); veg.ball(x,oy+0.675,z+0.09,0.036,0.034,0.025,0xd8a07a);
+        veg.beam([x+0.05,oy+0.5,z],[x+0.11,oy+0.4,z+0.04],0.026,0.018,5,c); veg.beam([x-0.05,oy+0.5,z],[x-0.1,oy+0.39,z+0.04],0.026,0.018,5,c); });
+      /* reboisasi */
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { const x = 6.65+i*0.23, z = -0.62+j*0.24, y = H(x,z); farm.cone(x,y,z,0.055,0.02,6,0x6e4a2e); farm.cyl(x,y,z,0.007,0.008,0.07,3,0x6b4a2a); farm.ball(x,y+0.1,z,0.045,0.055,0.045,0x78c23e); farm.cyl(x+0.05,y,z,0.006,0.006,0.15,3,0xdcc9a2); }
+      P(6.78,-0.38,1.2,{act:'work',hat:'caping',s:1.15}); P(7.35,-0.1,-2.6,{act:'work',hat:'topi',s:1.15}); P(7.82,-0.45,-1.4,{act:'wave',hat:'topi',shirt:0x2f6b3a,s:1.2});
+      const sy = H(6.8,0.2); town.cyl(6.75,sy,0.12,0.012,0.012,0.2,4,0x7a5530); town.cyl(7.15,sy,0.12,0.012,0.012,0.2,4,0x7a5530); town.box(6.95,sy+0.13,0.12,0.52,0.17,0.025,0x2f6b3a); town.box(6.95,sy+0.2,0.137,0.38,0.03,0.006,0xf6edb0);
+    }
+
+    /* ================= SEBARAN POHON ================= */
+    const scatter = (n, area, types, s0, s1, test) => {
+      let made = 0, tries = 0; n = Math.round(n*(lod ? 0.4 : 1));
+      while (made < n && tries++ < n*12) {
+        const x = rnd(area[0],area[1]), z = rnd(area[2],area[3]);
+        if (!freeLand(x,z) || nearSpot(x,z,0.6) || (test && !test(x,z))) continue;
+        tree(veg,x,z,pick(types),rnd(s0,s1)); made++;
+      }
+    };
+    scatter(430,[6.3,11.85,-6.2,-1.25],['lebat','lebat','lebat','palem','bambu'],0.7,1.15,(x,z) => Math.hypot(x-9.45,z+3.25) > 0.55 && Math.hypot(x-8.55,z+3.25) > 0.4);
+    scatter(220,[-11.85,-2.6,-8.85,-1.2],['pinus','pinus','lebat'],0.5,0.9,(x,z) => { const h = H(x,z); return h < 2.5; });
+    scatter(170,[-3.2,11.85,-8.85,-5.4],['pinus'],0.5,0.85,(x,z) => H(x,z) < 3.0);
+    scatter(70,[8.8,11.85,-1.25,0.65],['pinus','lebat'],0.55,0.85);
+    scatter(60,[-5,6.5,-5.6,-2.3],['lebat','pinus'],0.45,0.75);
+    scatter(110,[-11.85,11.85,-1.6,3.9],['lebat','lebat','palem'],0.5,0.8);
+    scatter(50,[-11.85,-1.5,3.7,4.5],['palem'],0.65,0.95);
+    for (const x of [0.95,1.8,5.25,5.6,-1.35,-2.1]) { const z = T.coastZ(x)-0.55; if ((T.nearRiver(x,z) || {e:1}).e > 0.15) tree(veg,x,z,'palem',rnd(0.75,0.95)); }
+    for (let i = 0; i < (lod ? 25 : 90); i++) { const x = rnd(-11.8,11.8), z = rnd(-8.8,3.9); if (freeLand(x,z)) veg.ball(x,H(x,z)+0.02,z,rnd(0.04,0.09),rnd(0.03,0.07),rnd(0.04,0.09),R() < 0.3 ? 0x9a958a : 0x4f9438); }
+
+    /* ================= AWAN, BURUNG, BUIH AIR TERJUN ================= */
+    for (let i = 0; i < 3; i++) dyn(b => { for (const [x,y,z,r] of [[0,0,0,0.38],[0.35,-0.04,0.05,0.27],[-0.36,-0.05,-0.02,0.25],[0.1,0.16,-0.05,0.24]]) b.ball(x,y,z,r,r*0.62,r*0.75,0xffffff,1); },
+      t => { const x = ((t*0.12 + i*8.3 + 12) % 24) - 12; return M.trs(x,5.6+i*0.35,-7.6+i*0.5,0,0.75*U.smooth(12,9.5,Math.abs(x))); });
+    for (let i = 0; i < 6; i++) dyn(b => { b.ball(0,0,0,0.022,0.02,0.06,0xf5f5f5);
+        b.bob(0.045,11,0,() => { b.tri([0,0,0.03],[0.17,0.01,-0.03],[0,0,-0.02],0xffffff); b.tri([0,0,0.03],[0,0,-0.02],[-0.17,0.01,-0.03],0xffffff); }); },
+      t => { const f = i < 3, a = t*(f ? 0.35 : -0.28) + i*2.1, cx = f ? -3+i : 9, cz = f ? 6.4 : -2.8, r = 1.2 + (i%3)*0.4;
+        return M.trs(cx+Math.cos(a)*r, (f ? 1.3 : 2.9) + Math.sin(a*2+i)*0.15, cz+Math.sin(a)*r*0.6, Math.atan2(-Math.sin(a)*(f?1:-1), Math.cos(a)*0.6*(f?1:-1)), 1); });
+    for (const [x,z,y] of [[-1.15,-1.72,0.64],[1.12,-1.55,0.74]]) for (let k = 0; k < (lod ? 4 : 9); k++) { const dx = rnd(-0.22,0.22), dz = rnd(-0.05,0.18); folk.bob(0.025,rnd(5,9),rnd(0,6),() => folk.ball(x+dx,y,z+dz,0.055,0.035,0.055,0xf2fbff)); }
+
+    return {
+      ground, water: T.water(ground.step), dynamics,
+      statics: { Medan_Samping: base, Vegetasi: veg, Pertanian: farm, Bangunan: town, Warga: folk }
+    };
+  };
+})(window.D);
+</script>
+  <script>
+/* renderer.js — mesin gambar WebGL2: pencahayaan, bayangan lembut, garis kontur, dan air */
+(function (D) {
+  'use strict';
+  const { M, V } = D;
+
+  const ANIM = `
+    layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec3 aCol;
+    layout(location=3) in vec3 aPivot; layout(location=4) in vec4 aAnim;
+    uniform float uTime;
+    void animate(inout vec3 p, inout vec3 n) {
+      if (aAnim.x == 0.0) return;
+      float s = sin(uTime*aAnim.y + aAnim.z);
+      if (aAnim.x > 0.0) {
+        float a = s*aAnim.x, c = cos(a), k = sin(a);
+        vec3 ax = vec3(cos(aAnim.w), 0.0, -sin(aAnim.w)), r = p - aPivot;
+        p = aPivot + r*c + cross(ax,r)*k + ax*dot(ax,r)*(1.0-c);
+        n = n*c + cross(ax,n)*k + ax*dot(ax,n)*(1.0-c);
+      } else p.y += s * -aAnim.x;
+    }`;
+
+  const LIT_VS = `#version 300 es
+    ${ANIM}
+    uniform mat4 uVP, uRoot, uObj, uShadow;
+    out vec3 vP, vN, vC; out vec4 vS;
+    void main() {
+      vec3 p = aPos, n = aNrm; animate(p, n);
+      vec4 d = uObj * vec4(p,1.0);
+      vP = d.xyz; vN = mat3(uObj) * n; vC = aCol;
+      vS = uShadow * vec4(d.xyz + normalize(vN)*0.025, 1.0);
+      gl_Position = uVP * uRoot * d;
+    }`;
+
+  const LIT_FS = `#version 300 es
+    precision highp float; precision highp sampler2DShadow;
+    in vec3 vP, vN, vC; in vec4 vS;
+    uniform vec3 uSun, uCam; uniform sampler2DShadow uMap;
+    uniform float uContour, uElev, uShadowOn, uTexel;
+    out vec4 o;
+    vec3 ramp(float h) {
+      if (h < 0.0) return mix(vec3(0.62,0.83,0.85), vec3(0.08,0.25,0.45), clamp(-h/1.4,0.0,1.0));
+      if (h < 0.7) return mix(vec3(0.36,0.66,0.30), vec3(0.62,0.80,0.36), h/0.7);
+      if (h < 1.5) return mix(vec3(0.62,0.80,0.36), vec3(0.96,0.86,0.45), (h-0.7)/0.8);
+      if (h < 2.5) return mix(vec3(0.96,0.86,0.45), vec3(0.85,0.57,0.28), (h-1.5));
+      if (h < 3.8) return mix(vec3(0.85,0.57,0.28), vec3(0.55,0.34,0.22), (h-2.5)/1.3);
+      return mix(vec3(0.55,0.34,0.22), vec3(0.95,0.93,0.90), clamp((h-3.8)/1.2,0.0,1.0));
+    }
+    void main() {
+      vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+      vec3 c = vC;
+      if (uElev > 0.5) c = ramp(vP.y);
+      float sh = 1.0;
+      if (uShadowOn > 0.5) {
+        vec3 s = vS.xyz/vS.w*0.5+0.5;
+        if (s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0 && s.z < 1.0) {
+          sh = 0.0;
+          for (int i=-1;i<=1;i++) for (int j=-1;j<=1;j++)
+            sh += texture(uMap, vec3(s.xy + vec2(i,j)*uTexel*1.4, s.z - 0.0015));
+          sh /= 9.0;
+        }
+      }
+      float dif = max(dot(n,uSun),0.0);
+      vec3 amb = mix(vec3(0.43,0.37,0.33), vec3(0.58,0.64,0.74), n.y*0.5+0.5);
+      vec3 col = c * (amb + vec3(1.0,0.93,0.79)*dif*0.72*mix(0.28,1.0,sh));
+      if (uContour > 0.0) {
+        /* garis kontur: tipis tiap 0,25 satuan, tebal tiap garis ke-4 */
+        float f = vP.y/0.25, w = max(fwidth(f),1e-4);
+        float line = 1.0 - smoothstep(0.55, 1.45, abs(fract(f-0.5)-0.5)/w);
+        float F = f/4.0, W = max(fwidth(F),1e-4);
+        float major = 1.0 - smoothstep(1.0, 2.0, abs(fract(F-0.5)-0.5)/W);
+        float slope = smoothstep(0.015, 0.12, 1.0-abs(n.y));
+        float above = step(0.2, vP.y);
+        float below = step(vP.y, -0.12);
+        float a = max(line*0.42, major*0.68) * max(slope*above, slope*below*0.6) * uContour;
+        col = mix(col, vec3(0.24,0.15,0.08), a);
+        /* sisi lapisan bertingkat */
+        col *= 1.0 - 0.07*uContour*mod(floor(f),2.0)*slope*above;
+      }
+      o = vec4(col, 1.0);
+    }`;
+
+  const SHADOW_VS = `#version 300 es
+    ${ANIM}
+    uniform mat4 uVP, uObj;
+    void main() { vec3 p = aPos, n = aNrm; animate(p,n); gl_Position = uVP * uObj * vec4(p,1.0); }`;
+  const SHADOW_FS = `#version 300 es
+    precision mediump float; out vec4 o; void main() { o = vec4(1.0); }`;
+
+  const WATER_VS = `#version 300 es
+    layout(location=0) in vec3 aPos; layout(location=1) in vec4 aData;
+    uniform mat4 uVP, uRoot; uniform float uTime;
+    out vec3 vP; out vec4 vD;
+    void main() {
+      vec3 p = aPos; float k = aData.w;
+      if (k < 0.5 && aData.x > 0.02) p.y += (sin(p.x*2.1+uTime*1.5) + sin(p.z*2.7-uTime*1.9+p.x))*0.011;
+      vP = p; vD = aData; gl_Position = uVP * uRoot * vec4(p,1.0);
+    }`;
+  const WATER_FS = `#version 300 es
+    precision highp float;
+    in vec3 vP; in vec4 vD; uniform vec3 uSun, uCam; uniform float uTime, uElev; out vec4 o;
+    float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+    float ns(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+      return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+    void main() {
+      float dep = vD.x, k = vD.w;
+      if (k > 2.5 && k < 3.5) {                       /* irisan samping laut */
+        float t = clamp(dep/1.4,0.0,1.0);
+        o = vec4(mix(vec3(0.25,0.72,0.78), vec3(0.03,0.2,0.42), t), 0.5+0.28*t); return;
+      }
+      vec2 q = vP.xz;
+      if (k == 1.0 || k > 3.5) q = vec2(vD.y*0.35, vD.z - uTime*(k > 3.5 ? 1.6 : 0.35));
+      float e = 0.06;
+      #define WV(p) (ns((p)*3.2+vec2(uTime*0.35,uTime*0.22)) + 0.5*ns((p)*7.0-vec2(uTime*0.4,-uTime*0.3)))
+      float a = WV(q), bx = WV(q+vec2(e,0)), bz = WV(q+vec2(0,e));
+      vec3 n = normalize(vec3((a-bx)*0.55, 1.0, (a-bz)*0.55));
+      vec3 v = normalize(uCam - vP);
+      float fres = pow(1.0 - max(dot(n,v),0.0), 3.0);
+      float t = k < 0.5 ? smoothstep(0.0,1.25,dep) : k > 1.5 ? smoothstep(0.0,0.5,dep) : 0.25;
+      vec3 shallow = k < 0.5 ? vec3(0.30,0.82,0.80) : k > 1.5 ? vec3(0.28,0.70,0.76) : vec3(0.30,0.66,0.86);
+      vec3 deep = k < 0.5 ? vec3(0.04,0.27,0.55) : vec3(0.07,0.38,0.60);
+      vec3 col = mix(shallow, deep, t);
+      vec3 r = reflect(-v,n);
+      vec3 sky = mix(vec3(0.86,0.93,0.98), vec3(0.42,0.66,0.93), clamp(r.y,0.0,1.0));
+      col = mix(col, sky, 0.12 + 0.6*fres);
+      col += vec3(1.0,0.95,0.8) * pow(max(dot(r,uSun),0.0), 90.0) * 0.9;
+      float alpha = (k < 0.5 ? mix(0.40,0.88,t) : 0.80) + fres*0.15;
+      if (k < 0.5) {
+        float foam = (1.0-smoothstep(0.015,0.15,dep)) * (0.45+0.55*sin(dep*95.0 - uTime*2.6 + ns(q*3.0)*4.0));
+        foam = max(foam,0.0); col = mix(col, vec3(1.0), foam); alpha = max(alpha, foam*0.9);
+        col += step(0.93, ns(q*vec2(2.0,5.0)+uTime*0.2))*0.07;
+      }
+      if (k == 1.0) col += smoothstep(0.68,0.9,ns(q*vec2(9.0,3.0)))*0.13;
+      if (k > 3.5) { float s = ns(q*vec2(11.0,4.0)); col = mix(col, vec3(0.97), smoothstep(0.35,0.75,s)); alpha = 0.95; }
+      if (uElev > 0.5) alpha = max(alpha,0.75);
+      o = vec4(col, clamp(alpha,0.0,1.0));
+    }`;
+
+  /* bentuk sederhana: cincin penanda, bidik AR, bayangan alas */
+  const FLAT_VS = `#version 300 es
+    layout(location=0) in vec3 aPos; uniform mat4 uVP, uRoot, uObj; out vec3 vP;
+    void main(){ vP = aPos; gl_Position = uVP*uRoot*uObj*vec4(aPos,1.0); }`;
+  const FLAT_FS = `#version 300 es
+    precision mediump float; in vec3 vP; uniform vec4 uColor; uniform float uSoft; out vec4 o;
+    void main(){
+      float a = uColor.a;
+      if (uSoft > 0.5) { vec2 d = max(abs(vP.xz)-vec2(10.8,7.8),0.0); a *= 1.0 - smoothstep(0.0,3.2,length(d)); }
+      o = vec4(uColor.rgb, a);
+    }`;
+
+  function Renderer(canvas) {
+    const gl = canvas.getContext('webgl2', { alpha:true, antialias:true, premultipliedAlpha:true, powerPreference:'high-performance', xrCompatible:false });
+    if (!gl) throw new Error('WebGL2 tidak tersedia di perangkat/browser ini.');
+    const R = { gl, canvas };
+
+    function program(vs, fs) {
+      const p = gl.createProgram();
+      for (const [type, src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]) {
+        const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('Shader: ' + gl.getShaderInfoLog(s));
+        gl.attachShader(p, s);
+      }
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Link: ' + gl.getProgramInfoLog(p));
+      const u = {};
+      for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
+        const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n);
+      }
+      return { p, u };
+    }
+    function mesh(verts, layout, idx) {
+      const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+      const stride = layout.reduce((s,n) => s+n, 0);
+      let off = 0;
+      layout.forEach((n,i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride*4, off*4); off += n; });
+      let count = verts.length / stride;
+      if (idx) { const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); count = idx.length; }
+      gl.bindVertexArray(null);
+      return { vao, count, indexed: !!idx };
+    }
+    const draw = m => { gl.bindVertexArray(m.vao); m.indexed ? gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0) : gl.drawArrays(gl.TRIANGLES, 0, m.count); };
+    const LIT = [3,3,3,3,4];
+
+    const lit = program(LIT_VS, LIT_FS), shadow = program(SHADOW_VS, SHADOW_FS), water = program(WATER_VS, WATER_FS), flat = program(FLAT_VS, FLAT_FS);
+    const sun = V.norm([-0.45, 0.78, 0.45]);
+    const I = M.identity();
+    let scene = null;
+
+    /* peta bayangan (dihitung sekali karena matahari diam terhadap diorama) */
+    const SIZE = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    const depthTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, depthTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SIZE, SIZE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+    for (const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    const sfb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, sfb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depthTex, 0);
+    gl.drawBuffers([gl.NONE]); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const shadowMat = M.mul(M.ortho(-15.5,15.5,-13,13,1,60), M.lookAt([sun[0]*28,sun[1]*28,sun[2]*28],[0,0,0],[0,1,0]));
+
+    /* cincin dan bidang */
+    const ringData = [], quadData = [];
+    for (let i = 0; i < 48; i++) {
+      const a = i/48*6.28318, b = (i+1)/48*6.28318, p = (t,r) => [Math.cos(t)*r, 0, Math.sin(t)*r];
+      ringData.push(...p(a,0.8),...p(b,0.8),...p(b,1), ...p(a,0.8),...p(b,1),...p(a,1));
+    }
+    quadData.push(-15,0,-12, 15,0,-12, 15,0,12, -15,0,-12, 15,0,12, -15,0,12);
+    const ring = mesh(new Float32Array(ringData), [3]), plane = mesh(new Float32Array(quadData), [3]);
+
+    R.load = function (world) {
+      scene = {
+        ground: mesh(world.ground.verts, LIT, world.ground.idx),
+        statics: Object.values(world.statics).map(b => mesh(b.array(), LIT)),
+        dynamics: world.dynamics.map(d => ({ m: mesh(d.b.array(), LIT), update: d.update, mat: d.update(0) })),
+        water: mesh(world.water, [3,4])
+      };
+      R.triangles = world.ground.idx.length/3 + Object.values(world.statics).reduce((s,b) => s+b.count/3, 0) + world.dynamics.reduce((s,d) => s+d.b.count/3, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, sfb);
+      gl.viewport(0,0,SIZE,SIZE); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
+      gl.useProgram(shadow.p);
+      gl.uniformMatrix4fv(shadow.u.uVP, false, shadowMat); gl.uniformMatrix4fv(shadow.u.uObj, false, I); gl.uniform1f(shadow.u.uTime, 0);
+      draw(scene.ground); scene.statics.forEach(draw);
+      gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    };
+
+    /* waktu animasi: perbarui posisi benda bergerak sekali per frame */
+    R.update = t => { R.time = t; if (scene) for (const d of scene.dynamics) d.mat = d.update(t); };
+    R.time = 0;
+
+    /* v: { fbo, viewport:[x,y,w,h], proj, view, root, camLocal, clear:[r,g,b,a]|null, opts, marker, reticle, ground } */
+    R.render = function (v) {
+      if (!scene) return;
+      const o = v.opts || {}, root = v.root || I;
+      const vp = M.mul(v.proj, v.view);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, v.fbo || null);
+      gl.viewport(...v.viewport);
+      gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+      if (v.clear) { gl.enable(gl.SCISSOR_TEST); gl.scissor(...v.viewport); gl.clearColor(...v.clear); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST); }
+      const blend = () => { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); };
+      const flatDraw = (m, objm, rootm, color, soft) => {
+        gl.useProgram(flat.p);
+        gl.uniformMatrix4fv(flat.u.uVP, false, vp); gl.uniformMatrix4fv(flat.u.uRoot, false, rootm); gl.uniformMatrix4fv(flat.u.uObj, false, objm);
+        gl.uniform4fv(flat.u.uColor, color); gl.uniform1f(flat.u.uSoft, soft ? 1 : 0); draw(m);
+      };
+      if (v.reticle) { blend(); gl.depthMask(false); flatDraw(ring, M.trs(0,0,0,0,0.09), v.reticle, [1,0.85,0.2,0.95]); flatDraw(ring, M.trs(0,0,0,0,0.025), v.reticle, [1,1,1,0.95]); gl.depthMask(true); gl.disable(gl.BLEND); }
+      if (v.hidden) return;
+
+      gl.useProgram(lit.p);
+      const u = lit.u;
+      gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniformMatrix4fv(u.uRoot, false, root); gl.uniformMatrix4fv(u.uShadow, false, shadowMat);
+      gl.uniform3fv(u.uSun, sun); gl.uniform1f(u.uTime, R.time); gl.uniform1f(u.uTexel, 1/SIZE); gl.uniform1f(u.uShadowOn, o.shadow === false ? 0 : 1);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, depthTex); gl.uniform1i(u.uMap, 0);
+      gl.uniformMatrix4fv(u.uObj, false, I);
+      gl.uniform1f(u.uContour, o.contour === false ? 0 : 1); gl.uniform1f(u.uElev, o.elev ? 1 : 0);
+      draw(scene.ground);
+      gl.uniform1f(u.uContour, 0); gl.uniform1f(u.uElev, 0);
+      scene.statics.forEach(draw);
+      for (const d of scene.dynamics) { gl.uniformMatrix4fv(u.uObj, false, d.mat); draw(d.m); }
+
+      blend();
+      if (v.ground !== false) { gl.depthMask(false); flatDraw(plane, M.trs(0.5,D.terrain.BASE-0.63,-0.4,0,1), root, [0.06,0.12,0.16,0.34], true); gl.depthMask(true); }
+      gl.useProgram(water.p);
+      gl.uniformMatrix4fv(water.u.uVP, false, vp); gl.uniformMatrix4fv(water.u.uRoot, false, root);
+      gl.uniform3fv(water.u.uSun, sun); gl.uniform3fv(water.u.uCam, v.camLocal); gl.uniform1f(water.u.uTime, R.time); gl.uniform1f(water.u.uElev, o.elev ? 1 : 0);
+      gl.depthMask(false); draw(scene.water);
+      if (v.marker) {
+        const [x,y,z] = v.marker, s = 0.55 + Math.sin(R.time*4)*0.09;
+        gl.disable(gl.DEPTH_TEST);
+        flatDraw(ring, M.trs(x,y+0.07,z,0,s), root, [1,0.82,0.12,0.9]);
+        flatDraw(ring, M.trs(x,y+0.07,z,0,s*1.35), root, [1,1,1,0.45]);
+        gl.enable(gl.DEPTH_TEST);
+      }
+      gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
+    };
+
+    /* gambar kecil beranimasi untuk panel informasi */
+    let mini = null;
+    R.snapshot = function (view, w, h) {
+      if (!mini) {
+        const fb = gl.createFramebuffer(), tex = gl.createTexture(), rb = gl.createRenderbuffer();
+        gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+        gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+        const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+        mini = { fb, tmp, px: new Uint8ClampedArray(w*h*4) };
+      }
+      R.render(Object.assign({}, view, { fbo: mini.fb, viewport:[0,0,w,h], clear:[0.74,0.88,0.97,1], ground:false }));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, mini.fb);
+      gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE, new Uint8Array(mini.px.buffer));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      for (let i = 3; i < mini.px.length; i += 4) mini.px[i] = 255;
+      mini.tmp.getContext('2d').putImageData(new ImageData(mini.px, w, h), 0, 0);
+      return mini.tmp;   // masih terbalik atas-bawah
+    };
+    return R;
+  }
+  D.Renderer = Renderer;
+})(window.D);
+</script>
+  <script>
+/* glb.js — mengekspor diorama menjadi file GLB (glTF 2.0).
+   Warna disimpan sebagai tekstur palet agar cocok dengan Google Scene Viewer (yang tidak mendukung warna vertex). */
+(function (D) {
+  'use strict';
+  const { M, U } = D;
+  const SCALE = 0.024;                       // 25 satuan = 60 cm
+
+  D.exportGLB = function () {
+    const world = D.buildWorld(1);
+    const opaque = [], water = [];            // daftar vertex: [x,y,z,nx,ny,nz,r,g,b]
+    const take = (arr, i, mat) => {
+      const o = i*16; let p = [arr[o],arr[o+1],arr[o+2]], n = [arr[o+3],arr[o+4],arr[o+5]];
+      if (mat) {
+        p = M.transform(mat, p);
+        n = D.V.norm([mat[0]*n[0]+mat[4]*n[1]+mat[8]*n[2], mat[1]*n[0]+mat[5]*n[1]+mat[9]*n[2], mat[2]*n[0]+mat[6]*n[1]+mat[10]*n[2]]);
+      }
+      return [p[0],p[1],p[2], n[0],n[1],n[2], arr[o+6],arr[o+7],arr[o+8]];
+    };
+    for (const i of world.ground.idx) opaque.push(take(world.ground.verts, i));
+    for (const b of Object.values(world.statics)) { const a = b.array(); for (let i = 0; i < b.count; i++) opaque.push(take(a,i)); }
+    for (const d of world.dynamics) { const a = d.b.array(), m = d.update(0); for (let i = 0; i < d.b.count; i++) opaque.push(take(a,i,m)); }
+    const w = world.water;
+    for (let i = 0; i < w.length; i += 7) {
+      const dep = w[i+3], k = w[i+6];
+      const c = k === 4 ? [0.85,0.95,0.98] : U.mix([0.28,0.74,0.80], [0.04,0.28,0.55], k === 1 ? 0.3 : U.clamp(dep/(k === 2 ? 0.6 : 1.3),0,1));
+      water.push([w[i],w[i+1],w[i+2], 0,1,0, c[0],c[1],c[2]]);
+    }
+
+    /* palet warna */
+    let bits = 5, keys, palette;
+    const keyOf = v => { const q = (1<<bits)-1; return (Math.round(v[6]*q) << (bits*2)) | (Math.round(v[7]*q) << bits) | Math.round(v[8]*q); };
+    for (;; bits--) {
+      keys = new Map(); palette = [];
+      for (const list of [opaque, water]) for (const v of list) { const k = keyOf(v); if (!keys.has(k)) { keys.set(k, palette.length); palette.push([v[6],v[7],v[8]]); } }
+      if (palette.length <= 4096 || bits <= 3) break;
+    }
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const cx = cv.getContext('2d');
+    palette.forEach((c,i) => { cx.fillStyle = `rgb(${c.map(x => Math.round(U.clamp(x,0,1)*255)).join(',')})`; cx.fillRect(i%64, (i/64)|0, 1, 1); });
+    const png = Uint8Array.from(atob(cv.toDataURL('image/png').split(',')[1]), c => c.charCodeAt(0));
+
+    const chunks = [], views = [], accessors = [];
+    let length = 0;
+    const addView = (bytes, target) => {
+      const pad = (4 - bytes.byteLength % 4) % 4;
+      views.push(Object.assign({ buffer:0, byteOffset:length, byteLength:bytes.byteLength }, target ? { target } : {}));
+      chunks.push(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), new Uint8Array(pad));
+      length += bytes.byteLength + pad; return views.length - 1;
+    };
+    const addAcc = (arr, comp, type, size, target, minmax) => {
+      const a = { bufferView:addView(arr,target), componentType:comp, count:arr.length/size, type };
+      if (minmax) {
+        a.min = Array(size).fill(Infinity); a.max = Array(size).fill(-Infinity);
+        for (let i = 0; i < arr.length; i++) { const k = i%size; a.min[k] = Math.min(a.min[k],arr[i]); a.max[k] = Math.max(a.max[k],arr[i]); }
+      }
+      accessors.push(a); return accessors.length - 1;
+    };
+    const primitive = (list, material) => {
+      const seen = new Map(), pos = [], nrm = [], uv = [], idx = [];
+      for (let t = 0; t < list.length; t += 3) {
+        const tri = [];
+        for (let j = 0; j < 3; j++) {
+          const v = list[t+j], c = keys.get(keyOf(v));
+          const k = `${v[0].toFixed(3)},${v[1].toFixed(3)},${v[2].toFixed(3)},${v[3].toFixed(2)},${v[4].toFixed(2)},${v[5].toFixed(2)},${c}`;
+          let i = seen.get(k);
+          if (i === undefined) {
+            i = pos.length/3; seen.set(k,i);
+            const n = D.V.norm([v[3],v[4],v[5]]);
+            if (!(Math.hypot(...n) > 0.5)) n.splice(0,3,0,1,0);
+            pos.push(v[0],v[1],v[2]); nrm.push(...n); uv.push(((c%64)+0.5)/64, (((c/64)|0)+0.5)/64);
+          }
+          tri.push(i);
+        }
+        if (tri[0] !== tri[1] && tri[1] !== tri[2] && tri[0] !== tri[2]) idx.push(...tri);
+      }
+      return { attributes:{
+          POSITION: addAcc(new Float32Array(pos),5126,'VEC3',3,34962,true),
+          NORMAL: addAcc(new Float32Array(nrm),5126,'VEC3',3,34962),
+          TEXCOORD_0: addAcc(new Float32Array(uv),5126,'VEC2',2,34962) },
+        indices: addAcc(new Uint32Array(idx),5125,'SCALAR',1,34963), material };
+    };
+    const p0 = primitive(opaque,0), p1 = primitive(water,1);
+    const image = addView(png);
+    const mat = (name, alpha) => Object.assign({ name, doubleSided:true,
+      pbrMetallicRoughness:{ baseColorTexture:{index:0}, baseColorFactor:[1,1,1,alpha], metallicFactor:0, roughnessFactor: alpha < 1 ? 0.25 : 0.92 } },
+      alpha < 1 ? { alphaMode:'BLEND' } : {});
+    const json = {
+      asset:{ version:'2.0', generator:'Nusantara Mini' }, scene:0, scenes:[{ nodes:[0] }],
+      nodes:[
+        { name:'DioramaNusantara', scale:[SCALE,SCALE,SCALE], translation:[0,-(D.terrain.BASE-0.62)*SCALE,0], children:[1,2] },
+        { name:'Medan_dan_Objek', mesh:0 }, { name:'Air', mesh:1 }],
+      meshes:[{ primitives:[p0] }, { primitives:[p1] }],
+      materials:[mat('Diorama',1), mat('Air',0.68)],
+      textures:[{ source:0, sampler:0 }], samplers:[{ magFilter:9728, minFilter:9728, wrapS:33071, wrapT:33071 }],
+      images:[{ bufferView:image, mimeType:'image/png' }],
+      accessors, bufferViews:views, buffers:[{ byteLength:length }]
+    };
+    let text = new TextEncoder().encode(JSON.stringify(json));
+    const jpad = (4 - text.length % 4) % 4, total = 12 + 8 + text.length + jpad + 8 + length;
+    const out = new Uint8Array(total), dv = new DataView(out.buffer);
+    dv.setUint32(0,0x46546C67,true); dv.setUint32(4,2,true); dv.setUint32(8,total,true);
+    dv.setUint32(12,text.length+jpad,true); dv.setUint32(16,0x4E4F534A,true);
+    out.set(text,20); out.fill(32,20+text.length,20+text.length+jpad);
+    let o = 20+text.length+jpad;
+    dv.setUint32(o,length,true); dv.setUint32(o+4,0x004E4942,true); o += 8;
+    for (const c of chunks) { out.set(c,o); o += c.length; }
+    return out.buffer;
+  };
+})(window.D);
+</script>
+  <script>
+/* ar.js — tiga jalur AR:
+   1) WebXR (deteksi meja/lantai)  2) AR Kamera sederhana  3) Google Scene Viewer (model GLB diam) */
+(function (D) {
+  'use strict';
+  const { M, U } = D;
+  const BOTTOM = () => D.terrain.BASE - 0.62;   // alas bingkai kayu
+  const WIDTH = 25.1;                           // lebar diorama dalam satuan model
+
+  D.createAR = function (app) {
+    const AR = { mode:null, xrSupported:false };
+    let session = null, stream = null, xr = null;
+    const $ = s => document.querySelector(s);
+    const msg = t => { const e = $('#armsg'); if (e.textContent !== t) e.textContent = t; };
+
+    AR.ready = (async () => {
+      try { AR.xrSupported = !!(window.isSecureContext && navigator.xr && await navigator.xr.isSessionSupported('immersive-ar')); }
+      catch (e) { AR.xrSupported = false; }
+      return AR.xrSupported;
+    })();
+
+    function setSize(width) {
+      if (!xr) return;
+      xr.width = U.clamp(width, 0.2, 4);
+      $('#arSize').textContent = xr.width < 1 ? Math.round(xr.width*100) + ' cm' : xr.width.toFixed(1) + ' m';
+      document.querySelectorAll('[data-size]').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.size - xr.width) < 0.01));
+    }
+    function enterUI(kind) {
+      AR.mode = kind; app.setMode('explore'); app.closePanel();
+      document.body.classList.add('ar', kind);
+      $('#arbar').hidden = false;
+    }
+    function exitUI() {
+      document.body.classList.remove('ar','xr','cam');
+      $('#arbar').hidden = true; AR.mode = null; app.closePanel(); app.resize(); app.home();
+    }
+
+    /* ---------- pemeriksaan: mengapa AR mungkin tidak jalan ---------- */
+    AR.check = function () {
+      const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/i.test(ua), android = /Android/i.test(ua);
+      const framed = window.self !== window.top;
+      const policy = document.permissionsPolicy || document.featurePolicy;
+      const blockedByFrame = !!(framed && policy && !policy.allowsFeature('camera'));
+      const secure = !!window.isSecureContext, media = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+      const local = location.protocol === 'file:' || location.protocol === 'content:';
+      const inApp = /; wv\)|FBAN|FBAV|Instagram|Line\/|MicroMessenger|TikTok/i.test(ua);
+      const HOST = 'Unggah folder diorama-ar ke hosting HTTPS (misalnya Netlify Drop atau GitHub Pages), lalu buka alamat https:// itu di Chrome.';
+      let why = '', camera = true;
+      if (blockedByFrame) { camera = false; why = 'Aplikasi sedang dibuka di dalam pratinjau, sehingga kamera diblokir. ' + HOST; }
+      else if (!secure) { camera = false; why = 'Alamat ini belum aman (http://), sehingga kamera diblokir. ' + HOST; }
+      else if (!media) { camera = false; why = 'Browser ini tidak memberi akses kamera. Buka alamatnya langsung di Chrome (Android) atau Safari (iPhone).'; }
+      else if (!AR.xrSupported) {
+        if (local) why = 'Anda membuka file secara langsung. AR penuh membutuhkan alamat https://. ' + HOST;
+        else if (inApp) why = 'Anda memakai browser di dalam aplikasi lain. Pilih "Buka di Chrome", lalu coba lagi.';
+        else if (ios) why = 'AR penuh belum tersedia di browser iPhone/iPad. Pakai AR Kamera Sederhana.';
+        else if (android) why = 'AR penuh tidak tersedia. Pakai Chrome terbaru dan pastikan "Layanan Google Play untuk AR" terpasang. Tidak semua ponsel mendukungnya.';
+        else why = 'Perangkat ini tidak mendukung AR penuh. Buka di ponsel Android yang mendukung ARCore.';
+      }
+      const yn = v => v ? 'ya' : 'tidak';
+      const detail = `alamat ${location.protocol.replace(':','')} • aman: ${yn(secure)} • pratinjau: ${yn(framed)} • kamera: ${yn(media && !blockedByFrame)} • AR penuh: ${yn(AR.xrSupported)}`;
+      return { why, camera, detail };
+    };
+    AR.cameraError = function (e) {
+      const n = e && e.name;
+      if (n === 'NotAllowedError' || n === 'SecurityError') return 'Izin kamera ditolak. Ketuk ikon di samping alamat, izinkan Kamera, lalu muat ulang. Periksa juga izin kamera untuk Chrome di pengaturan ponsel.';
+      if (n === 'NotFoundError') return 'Kamera tidak ditemukan di perangkat ini.';
+      if (n === 'NotReadableError') return 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu coba lagi.';
+      return 'Kamera tidak dapat dibuka (' + (n || 'galat') + ': ' + (e && e.message) + ').';
+    };
+
+    /* ---------- 1. WebXR ---------- */
+    AR.startXR = async function () {
+      const gl = app.renderer.gl;
+      session = await navigator.xr.requestSession('immersive-ar', { requiredFeatures:['hit-test'], optionalFeatures:['dom-overlay'], domOverlay:{ root:$('#ui') } });
+      try {
+        await gl.makeXRCompatible();
+        const layer = new XRWebGLLayer(session, gl);
+        session.updateRenderState({ baseLayer:layer, depthNear:0.02, depthFar:60 });
+        const ref = await session.requestReferenceSpace('local');
+        const viewer = await session.requestReferenceSpace('viewer');
+        const hitSource = await session.requestHitTestSource({ space:viewer });
+        xr = { layer, ref, hitSource, placed:false, pos:null, yaw:0, width:0.6, cam:[0,0,0], start:performance.now(), root:null };
+      } catch (e) { session.end(); throw e; }
+      enterUI('xr'); setSize(0.6); $('#arPlace').textContent = '📍 Letakkan di sini';
+      session.addEventListener('select', () => { if (xr && !xr.placed) AR.place(); });
+      session.addEventListener('end', () => { session = null; xr = null; exitUI(); app.loop(); });
+      session.requestAnimationFrame(frame);
+    };
+
+    function frame(time, f) {
+      if (!session || !xr) return;
+      session.requestAnimationFrame(frame);
+      const gl = app.renderer.gl, pose = f.getViewerPose(xr.ref);
+      app.tick(time);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, xr.layer.framebuffer);
+      gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      if (!pose) { msg('Mencari posisi kamera… gerakkan ponsel perlahan.'); return; }
+      const c = pose.transform.position; xr.cam = [c.x,c.y,c.z];
+      const m = pose.transform.matrix;
+      if (m) { const l = Math.hypot(m[8],m[10]) || 1; xr.lastForward = [-m[8]/l, 0, -m[10]/l]; }
+      let reticle = null;
+      if (!xr.placed) {
+        const hits = f.getHitTestResults(xr.hitSource);
+        const hp = hits.length ? hits[0].getPose(xr.ref) : null;
+        if (hp) {
+          reticle = hp.transform.matrix;
+          xr.pos = [reticle[12],reticle[13],reticle[14]]; xr.yaw = Math.atan2(c.x-xr.pos[0], c.z-xr.pos[2]);
+          msg('Bidang ditemukan! Ketuk layar atau tombol untuk meletakkan diorama.');
+        } else {
+          const slow = performance.now() - xr.start > 7000;
+          msg(slow ? 'Belum menemukan bidang. Cari tempat terang dan bermotif, atau tekan "Letakkan di depan saya".' : 'Arahkan kamera ke meja atau lantai, lalu gerakkan perlahan.');
+          $('#arPlace').textContent = slow ? '📍 Letakkan di depan saya' : '📍 Letakkan di sini';
+          if (!xr.manual) xr.pos = null;
+        }
+      } else msg('Geser 1 jari: putar • Cubit 2 jari: ubah ukuran • Ketuk gambar: info');
+      const s = xr.width / WIDTH;
+      xr.root = xr.pos ? M.trs(xr.pos[0], xr.pos[1] - BOTTOM()*s, xr.pos[2], xr.yaw, s) : null;
+      const inv = xr.root ? M.invert(xr.root) : null;
+      let first = null;
+      for (const view of pose.views) {
+        const vp = xr.layer.getViewport(view), p = view.transform.position;
+        const v = { fbo:xr.layer.framebuffer, viewport:[vp.x,vp.y,vp.width,vp.height], proj:view.projectionMatrix, view:view.transform.inverse.matrix,
+          root:xr.root || M.identity(), camLocal: inv ? M.transform(inv,[p.x,p.y,p.z]).slice(0,3) : [0,10,20],
+          clear:null, hidden:!xr.root, reticle: !xr.placed ? reticle : null, opts:app.opts, marker:app.marker() };
+        app.renderer.render(v); if (!first) first = v;
+      }
+      app.afterRender(first, time, !xr.root);
+    }
+
+    AR.place = function () {
+      if (!xr) return;
+      if (!xr.pos) {
+        if (performance.now() - xr.start < 3000) { app.toast('Tunggu sebentar, kamera sedang mencari bidang.'); return; }
+        /* cadangan: 80 cm di depan kamera, sedikit di bawah */
+        const view = xr.lastForward || [0,0,-1];
+        xr.pos = [xr.cam[0]+view[0]*0.8, xr.cam[1]-0.5, xr.cam[2]+view[2]*0.8];
+        xr.yaw = Math.atan2(xr.cam[0]-xr.pos[0], xr.cam[2]-xr.pos[2]); xr.manual = true;
+      }
+      xr.placed = true; $('#arPlace').textContent = '✋ Pindahkan';
+    };
+    AR.toggle = function () {
+      if (!xr) return;
+      if (xr.placed) { xr.placed = false; xr.manual = false; xr.start = performance.now(); app.closePanel(); $('#arPlace').textContent = '📍 Letakkan di sini'; }
+      else AR.place();
+    };
+    AR.isPlacing = () => !!(xr && !xr.placed);
+
+    /* ---------- 2. AR Kamera (tanpa deteksi bidang) ---------- */
+    AR.startCamera = async function () {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Browser tidak mengizinkan kamera. Buka lewat alamat https:// atau localhost.');
+      stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' } }, audio:false });
+      const v = $('#cam'); v.srcObject = stream; await v.play().catch(() => {});
+      enterUI('cam'); app.cameraAR();
+      msg('Geser 1 jari: pindahkan • Cubit: ukuran • Putar 2 jari: rotasi • Ketuk gambar: info');
+    };
+
+    AR.stop = function () {
+      if (session) { session.end(); return; }
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; $('#cam').srcObject = null; }
+      if (AR.mode) exitUI();
+    };
+    /* kontrol tombol & gerakan saat WebXR */
+    AR.rotate = a => { if (xr) xr.yaw += a; };
+    AR.scale = k => { if (xr) setSize(xr.width*k); };
+    AR.size = w => setSize(w);
+
+    /* ---------- 3. Scene Viewer (Android) ---------- */
+    AR.sceneViewerURL = function () {
+      if (!/Android/i.test(navigator.userAgent) || location.protocol !== 'https:') return null;
+      const file = new URL('assets/diorama.glb', location.href).href;
+      return 'intent://arvr.google.com/scene-viewer/1.0?file=' + encodeURIComponent(file) + '&mode=ar_preferred&title=' + encodeURIComponent('Diorama Nusantara Mini') +
+        '#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=' + encodeURIComponent(location.href) + ';end;';
+    };
+    return AR;
+  };
+})(window.D);
+</script>
+  <script>
+/* app.js — antarmuka, kamera, hotspot, panel informasi, belajar terpandu, dan kuis */
+(function (D) {
+  'use strict';
+  const { M, U, V } = D;
+  const { GROUPS, LANDFORMS, ACTIVITIES, TOUR, QUIZ } = D.data;
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const FOV = 30*Math.PI/180;
+  const RELATED = {
+    gunung:['wisata-gunung','kopi'], pegunungan:['sayur','teh','kopi','sapi','wisata-gunung'], 'dataran-tinggi':['teh','sayur','kopi','sapi'],
+    terasering:['terasering'], 'dataran-rendah':['padi','pasar','industri','permukiman'], sungai:['nelayan-sungai','keramba-sungai','perahu-sungai','dagang-sungai'],
+    danau:['ikan-danau','keramba-danau','wisata-danau'], pantai:['nelayan-laut','garam','pelabuhan','bahari'], laut:['nelayan-laut','rumput','pelabuhan','bahari'],
+    hutan:['madu','ekowisata','lestari'], perbukitan:['lestari','ekowisata'], permukiman:['permukiman','pasar'], jalan:['pasar','pelabuhan']
+  };
+  const act = id => ACTIVITIES.find(a => a.id === id), land = id => LANDFORMS.find(a => a.id === id);
+  const store = {
+    get() { try { return JSON.parse(localStorage.getItem('nm-seen') || '[]'); } catch (e) { return []; } },
+    set(v) { try { localStorage.setItem('nm-seen', JSON.stringify(v)); } catch (e) {} }
+  };
+
+  const app = { opts:{ label:true, spot:true, contour:true, elev:false } };
+  D.app = app;
+  let renderer, AR, mode = 'explore', group = 'semua', selected = null, spin = false, items = [], lastT = 0, running = false;
+  let viewW = 1, viewH = 1, lastMini = 0, lastView = null;
+  const seen = new Set(store.get().filter(id => act(id)));
+  const cam = { tx:0, ty:0.3, tz:0, yaw:-0.3, pitch:0.7, dist:45, ox:0, oy:0 };
+  const goal = Object.assign({}, cam);
+
+  /* ---------- posisi di peta ---------- */
+  const anchor = (it, type) => {
+    const [x,z] = it.pos, s = D.terrain.surfaceAt(x,z);
+    return [x, s + (type === 'land' ? it.pos[2] : 0.62), z];
+  };
+  const marker = () => selected ? [selected.item.pos[0], D.terrain.surfaceAt(selected.item.pos[0], selected.item.pos[1]), selected.item.pos[1]] : null;
+  app.marker = marker;
+
+  /* ---------- kamera ---------- */
+  const portrait = () => viewH > viewW*1.15;
+  function homeView() {
+    const a = viewW/viewH, t = Math.tan(FOV/2);
+    if (portrait()) return { tx:0.4, ty:0, tz:0.2, yaw:1.34, pitch:0.98, dist: U.clamp(9.7/(t*a), 40, 100) };
+    return { tx:0, ty:0, tz:0.3, yaw:-0.28, pitch:0.74, dist: U.clamp(Math.max(14.2/(t*a), 10.4/t)*1.2, 25, 100) };
+  }
+  app.home = () => { Object.assign(goal, homeView(), { ox:0, oy:0 }); spin = false; $('[data-cam=spin]').classList.remove('on'); setOffset(); };
+  function setOffset() {
+    if (AR && AR.mode === 'cam') return;        // posisi diatur sendiri oleh pengguna
+    goal.ox = 0; goal.oy = portrait() ? -0.02 : -0.085;
+    const panel = !$('#panel').hidden, card = !$('#card').hidden, narrow = viewW <= 760;
+    if (panel) { if (narrow) goal.oy = 0.52; else goal.ox = -382/viewW; }
+    else if (card) goal.oy = Math.min(0.5, $('#card').offsetHeight/viewH);
+  }
+  function focus(x, z, dist) {
+    const h = D.terrain.surfaceAt(x,z), k = portrait() ? 1.55 : 1;
+    let yaw = goal.yaw;
+    if (selected) {                       // hindari pandangan terhalang gunung
+      yaw = U.clamp(Math.atan2(Math.sin(yaw), Math.cos(yaw)), -0.7, 0.7);
+      goal.yaw = goal.yaw % (Math.PI*2);
+    }
+    Object.assign(goal, { tx:x, ty:h*0.8, tz:z, dist:dist*k, pitch:0.68, yaw });
+  }
+  const eyeOf = c => [c.tx + c.dist*Math.cos(c.pitch)*Math.sin(c.yaw), c.ty + c.dist*Math.sin(c.pitch), c.tz + c.dist*Math.cos(c.pitch)*Math.cos(c.yaw)];
+  function viewOf(c, w, h, fov) {
+    const proj = M.perspective(fov, w/h, Math.max(0.1, c.dist*0.04), c.dist + 70), eye = eyeOf(c);
+    proj[8] -= c.ox || 0; proj[9] -= c.oy || 0;
+    return { proj, view:M.lookAt(eye, [c.tx,c.ty,c.tz], [0,1,0]), camLocal:eye };
+  }
+  app.cameraAR = () => { app.resize(); Object.assign(goal, homeView(), { pitch:0.55, yaw: portrait() ? 1.2 : -0.2, ox:0, oy:-0.08 }); goal.dist *= 1.12; Object.assign(cam, goal); };
+  app.camera = { goal, cam };
+
+  /* ---------- label & hotspot ---------- */
+  function buildLabels() {
+    const root = $('#labels');
+    items = [
+      ...LANDFORMS.map(l => ({ type:'land', item:l })),
+      ...ACTIVITIES.map(a => ({ type:'act', item:a }))
+    ];
+    for (const o of items) {
+      const b = document.createElement('button');
+      b.className = (o.type === 'land' ? 'tag' : 'spot') + ' off';
+      b.dataset.id = o.item.id; b.dataset.type = o.type;
+      b.setAttribute('aria-label', o.item.nama);
+      b.innerHTML = o.type === 'land' ? `${o.item.ikon} ${esc(o.item.nama)}` : `${o.item.ikon}<em>${esc(o.item.nama)}</em>`;
+      if (o.type === 'act' && seen.has(o.item.id)) b.classList.add('seen');
+      b.addEventListener('click', () => { if (mode === 'quiz') return; if (mode === 'tour') setMode('explore'); open(o.type, o.item.id); });
+      root.appendChild(b); o.el = b; o.anchor = anchor(o.item, o.type); o.w = 0;
+    }
+  }
+  function hidden3D(from, to) {
+    for (let i = 1; i < 28; i++) {
+      const t = i/30, x = U.lerp(to[0],from[0],t*0.9), y = U.lerp(to[1],from[1],t*0.9), z = U.lerp(to[2],from[2],t*0.9);
+      if (y > 6) return false;
+      if (Math.abs(x) < 12 && Math.abs(z) < 9 && D.terrain.heightAt(x,z) > y + 0.12) return true;
+    }
+    return false;
+  }
+  function updateLabels(v, hideAll) {
+    const mvp = M.mul(M.mul(v.proj, v.view), v.root || M.identity());
+    const taken = [];
+    const list = items.map(o => {
+      const sel = selected && selected.item.id === o.item.id && selected.type === o.type;
+      let show = !hideAll && mode !== 'quiz' && (o.type === 'land' ? app.opts.label : app.opts.spot) && (group === 'semua' || o.item.grup === group);
+      if (mode === 'tour') show = !hideAll && sel;
+      if (sel && !hideAll && mode !== 'quiz') show = true;
+      const pri = sel ? 0 : o.type === 'act' ? 1 : 2;
+      return { o, sel, show, pri };
+    }).sort((a,b) => a.pri - b.pri);
+    for (const { o, sel, show } of list) {
+      const el = o.el; let vis = show, x = 0, y = 0;
+      if (vis) {
+        const p = o.anchor, w = mvp[3]*p[0]+mvp[7]*p[1]+mvp[11]*p[2]+mvp[15];
+        const c = M.transform(mvp, p); x = (c[0]*0.5+0.5)*viewW; y = (0.5-c[1]*0.5)*viewH;
+        vis = w > 0 && x > -20 && x < viewW+20 && y > -20 && y < viewH+20 && (sel || !hidden3D(v.camLocal, p));
+      }
+      let small = false, lift = 0;
+      if (vis) {
+        if (!o.w) o.w = o.type === 'land' ? el.offsetWidth || 120 : 34;
+        const free = r => !taken.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+        if (o.type === 'land') {                      // label digeser ke atas bila bertumpuk
+          const at = k => [x-o.w/2, y-36-k, x+o.w/2, y-9-k];
+          const k = [0,22,44,-30].find(k => free(at(k)));
+          if (k === undefined && !sel) vis = false; else { lift = k || 0; taken.push(at(lift)); }
+        } else {
+          const r = [x-16,y-16,x+16,y+16];
+          if (free(r) || sel) taken.push(r); else small = true;
+        }
+      }
+      el.classList.toggle('off', !vis); el.classList.toggle('sel', !!sel); el.classList.toggle('small', small);
+      if (vis) {
+        const tx = o.type === 'land' ? x - o.w/2 : x - (small ? 7.5 : 17), ty = o.type === 'land' ? y - 36 - lift : y - (small ? 7.5 : 17);
+        el.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px)`;
+      }
+    }
+  }
+
+  /* ---------- panel informasi ---------- */
+  function open(type, id) {
+    const it = type === 'act' ? act(id) : land(id);
+    if (!it) return;
+    selected = { type, item:it }; stopSpeech();
+    const g = GROUPS.find(g => g.id === it.grup);
+    let h = `<div class="head"><div class="ico">${it.ikon}</div><div style="flex:1"><h2>${esc(it.nama)}</h2><div class="tags">` +
+      (type === 'act' ? `<span>${esc(g.nama)}</span><span>${it.jenis}</span>` : `<span>${esc(it.jenis)}</span>`) +
+      `</div></div><button class="close" aria-label="Tutup">✕</button></div>
+      <canvas id="mini" width="480" height="270"></canvas><div class="cap">Tayangan langsung dari diorama</div>`;
+    if (type === 'act') {
+      h += `<h3>👥 Siapa pelakunya?</h3><p>${esc(it.pelaku)}</p><h3>🔎 Apa yang dilakukan?</h3><p>${esc(it.info)}</p>
+        <h3>🧭 Hubungannya dengan alam</h3><p>${esc(it.hubungan)}</p><div class="fact"><h3>💡 Tahukah kamu?</h3><p>${esc(it.fakta)}</p></div>`;
+    } else {
+      h += `<p>${esc(it.info)}</p><h3>📌 Ciri-ciri</h3><ul>${it.ciri.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+        <h3>🧭 Hubungan alam dan pekerjaan</h3><p>${esc(it.hubungan)}</p><h3>💼 Lihat kegiatannya</h3><div class="list">` +
+        (RELATED[id] || []).map(a => `<button data-act="${a}">${act(a).ikon} ${esc(act(a).nama)}</button>`).join('') + `</div>`;
+    }
+    h += `<div class="row"><button class="btn alt" data-say>🔊 Bacakan</button>` +
+      (type === 'act' ? `<button class="btn ghost" data-next>Kegiatan berikutnya ➜</button>` : '') + `</div>`;
+    const p = $('#panel'); p.innerHTML = h; p.hidden = false; p.scrollTop = 0; $('#layers').hidden = true;
+    document.body.classList.add('has-panel');
+    p.querySelector('.close').onclick = closePanel;
+    p.querySelector('[data-say]').onclick = () => speak(type === 'act' ? `${it.nama}. ${it.info} ${it.hubungan} Tahukah kamu? ${it.fakta}` : `${it.nama}. ${it.info} ${it.hubungan}`);
+    p.querySelectorAll('[data-act]').forEach(b => b.onclick = () => open('act', b.dataset.act));
+    const nx = p.querySelector('[data-next]');
+    if (nx) nx.onclick = () => open('act', ACTIVITIES[(ACTIVITIES.indexOf(it)+1) % ACTIVITIES.length].id);
+    if (type === 'act') discover(id);
+    setOffset();
+    if (!AR.mode) focus(it.pos[0], it.pos[1], type === 'act' ? 11 : 17);
+    lastMini = 0;
+  }
+  function closePanel() {
+    if ($('#panel').hidden) return;
+    $('#panel').hidden = true; document.body.classList.remove('has-panel'); stopSpeech();
+    if (mode === 'explore') selected = null;
+    setOffset();
+  }
+  app.open = open; app.closePanel = closePanel;
+  function discover(id) {
+    if (seen.has(id)) return;
+    seen.add(id); store.set([...seen]);
+    const o = items.find(o => o.type === 'act' && o.item.id === id); o.el.classList.add('seen');
+    progress();
+    if (seen.size === ACTIVITIES.length) toast('🎉 Hebat! Semua kegiatan ekonomi sudah kamu temukan.');
+  }
+  const progress = () => { $('#progress b').textContent = `${seen.size}/${ACTIVITIES.length}`; };
+
+  function drawMini(time) {
+    const c = $('#mini');
+    if (!selected || $('#panel').hidden || !c || time - lastMini < 120) return;
+    lastMini = time;
+    const it = selected.item, [x,z] = it.pos;
+    const mc = { tx:x, ty:D.terrain.surfaceAt(x,z)+0.2, tz:z, yaw:Math.sin(renderer.time*0.35)*0.55, pitch:selected.type === 'act' ? 0.55 : 0.62, dist:selected.type === 'act' ? 5.2 : 12 };
+    const v = viewOf(mc, 480, 270, FOV);
+    v.opts = app.opts;
+    const img = renderer.snapshot(v, 480, 270), g = c.getContext('2d');
+    g.save(); g.translate(0,270); g.scale(1,-1); g.drawImage(img,0,0); g.restore();
+  }
+
+  /* ---------- suara ---------- */
+  function stopSpeech() { if (window.speechSynthesis) speechSynthesis.cancel(); }
+  function speak(text) {
+    if (!window.speechSynthesis) return toast('Perangkat ini belum mendukung suara.');
+    if (speechSynthesis.speaking) return stopSpeech();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'id-ID'; u.rate = 0.92;
+    const voice = speechSynthesis.getVoices().find(v => /^id/i.test(v.lang)); if (voice) u.voice = voice;
+    speechSynthesis.speak(u);
+  }
+  let toastTimer;
+  function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('show'), 3600); }
+  app.toast = toast;
+
+  /* ---------- mode ---------- */
+  function setMode(m) {
+    mode = m; stopSpeech(); selected = null;
+    $('#panel').hidden = true; $('#card').hidden = true; $('#layers').hidden = true;
+    document.body.classList.remove('has-panel','has-card');
+    $$('#modes [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+    if (m !== 'explore') { setGroup('semua', false); startMode(m); }
+    else setOffset();
+    app.mode = m;
+  }
+  app.setMode = setMode;
+  function showCard(html) { const c = $('#card'); c.innerHTML = html; c.hidden = false; c.scrollTop = 0; document.body.classList.add('has-card'); setOffset(); }
+
+  let step = 0;
+  function tourStep(i) {
+    step = U.clamp(i, 0, TOUR.length-1); stopSpeech();
+    const s = TOUR[step], a = s.id && act(s.id), l = s.id && !a && land(s.id), it = a || l;
+    selected = it ? { type: a ? 'act' : 'land', item:it } : null;
+    const extra = it ? `<p><b>${it.ikon} ${esc(it.nama)}:</b> ${esc(it.info)}</p><p><b>Mengapa di sini?</b> ${esc(it.hubungan)}</p>` : '';
+    showCard(`<div class="meta"><span>🎓 Belajar Terpandu</span><span>${step+1} / ${TOUR.length}</span></div><div class="bar"><i style="width:${(step+1)/TOUR.length*100}%"></i></div>
+      <h2>${esc(s.judul)}</h2><p>${esc(s.teks)}</p>${extra}
+      <div class="row"><button class="btn ghost" data-say>🔊</button><button class="btn ghost" data-prev ${step ? '' : 'disabled'}>◀ Kembali</button>
+      <button class="btn" data-next>${step === TOUR.length-1 ? '🏆 Coba Kuis' : 'Lanjut ▶'}</button></div>`);
+    $('#card [data-say]').onclick = () => speak(`${s.judul}. ${s.teks} ${it ? it.info + ' ' + it.hubungan : ''}`);
+    $('#card [data-prev]').onclick = () => tourStep(step-1);
+    $('#card [data-next]').onclick = () => step === TOUR.length-1 ? setMode('quiz') : tourStep(step+1);
+    if (it) { if (a) discover(a.id); if (!AR.mode) focus(it.pos[0], it.pos[1], a ? 12 : 18); }
+    else if (!AR.mode) app.home();
+    setOffset();
+  }
+
+  let quiz = null;
+  const shuffle = a => { for (let i = a.length-1; i > 0; i--) { const j = Math.random()*(i+1)|0; [a[i],a[j]] = [a[j],a[i]]; } return a; };
+  function quizStart() { quiz = { list: shuffle([...QUIZ]).slice(0,8), i:0, score:0 }; quizShow(); }
+  function quizShow() {
+    stopSpeech();
+    if (quiz.i >= quiz.list.length) {
+      const n = quiz.score, stars = n >= 7 ? 3 : n >= 5 ? 2 : 1; selected = null;
+      showCard(`<div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div><h2 style="text-align:center">Skor kamu: ${n} dari ${quiz.list.length}</h2>
+        <p style="text-align:center">${stars === 3 ? 'Luar biasa! Kamu sudah paham hubungan alam dan pekerjaan warga.' : stars === 2 ? 'Bagus! Jelajahi lagi bagian yang belum yakin.' : 'Tidak apa-apa. Ayo jelajahi peta lagi, lalu coba sekali lagi.'}</p>
+        <div class="row" style="justify-content:center"><button class="btn ghost" data-back>🧭 Jelajah</button><button class="btn" data-again>🔁 Ulangi kuis</button></div>`);
+      $('#card [data-back]').onclick = () => { setMode('explore'); app.home(); };
+      $('#card [data-again]').onclick = quizStart; if (!AR.mode) app.home(); setOffset(); return;
+    }
+    const q = quiz.list[quiz.i], a = act(q.sasaran), it = a || land(q.sasaran);
+    selected = { type: a ? 'act' : 'land', item:it };
+    const order = shuffle(q.pilihan.map((_,i) => i));
+    showCard(`<div class="meta"><span>🏆 Kuis • lihat tanda kuning di peta</span><span>Soal ${quiz.i+1}/${quiz.list.length} • Benar ${quiz.score}</span></div>
+      <h2>${esc(q.t)}</h2><div class="opts">${order.map(i => `<button data-o="${i}">${esc(q.pilihan[i])}</button>`).join('')}</div><div id="fb"></div>`);
+    $$('#card [data-o]').forEach(b => b.onclick = () => {
+      const ok = +b.dataset.o === q.benar; if (ok) quiz.score++;
+      $$('#card [data-o]').forEach(x => { x.disabled = true; if (+x.dataset.o === q.benar) { x.classList.add('good'); x.textContent = '✅ ' + x.textContent; } });
+      if (!ok) { b.classList.add('bad'); b.textContent = '❌ ' + b.textContent; }
+      $('#fb').innerHTML = `<p style="margin-top:9px"><b>${ok ? 'Benar!' : 'Belum tepat.'}</b> ${esc(q.alasan)}</p><div class="row"><button class="btn" data-next>${quiz.i === quiz.list.length-1 ? 'Lihat skor' : 'Soal berikutnya ▶'}</button></div>`;
+      $('#fb [data-next]').onclick = () => { quiz.i++; quizShow(); };
+      setOffset(); $('#card').scrollTop = 9999;
+    });
+    if (!AR.mode) focus(it.pos[0], it.pos[1], 14);
+    setOffset();
+  }
+  function startMode(m) { if (m === 'tour') tourStep(0); else if (m === 'quiz') quizStart(); }
+
+  function setGroup(id, move) {
+    group = id;
+    $$('#chips button').forEach(b => b.classList.toggle('on', b.dataset.g === id));
+    if (move !== false) {
+      if (mode !== 'explore') setMode('explore'); else closePanel();
+      const g = GROUPS.find(g => g.id === id);
+      if (g.fokus) { selected = null; focus(g.fokus[0], g.fokus[1], g.fokus[2]*1.35); } else app.home();
+    }
+  }
+
+  /* ---------- memilih objek pada peta ---------- */
+  function pick(px, py) {
+    if (!lastView) return null;
+    const inv = M.invert(M.mul(M.mul(lastView.proj, lastView.view), lastView.root || M.identity()));
+    const nx = px/viewW*2-1, ny = 1-py/viewH*2;
+    const a = M.transform(inv,[nx,ny,-1]), b = M.transform(inv,[nx,ny,1]);
+    const d = V.norm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);
+    let t = 0;
+    if (a[1] > 6 && d[1] < 0) t = (6-a[1])/d[1];
+    for (let i = 0; i < 1600; i++, t += 0.04) {
+      const x = a[0]+d[0]*t, y = a[1]+d[1]*t, z = a[2]+d[2]*t;
+      if (y < D.terrain.BASE) break;
+      if (Math.abs(x) <= 12 && Math.abs(z) <= 9 && y <= D.terrain.surfaceAt(x,z)+0.03) return [x,y,z];
+    }
+    return null;
+  }
+  function identify(x, z) {
+    let best = null, bd = 0.75;
+    for (const a of ACTIVITIES) { const d = Math.hypot(a.pos[0]-x, a.pos[1]-z); if (d < bd) { bd = d; best = a; } }
+    if (best) return { type:'act', id:best.id };
+    if (Math.abs(z-3.35) < 0.28) return { type:'land', id:'jalan' };
+    return { type:'land', id:D.terrain.classify(x,z) };
+  }
+  app.identify = identify;
+  function tap(px, py) {
+    if (!$('#layers').hidden) { $('#layers').hidden = true; return; }
+    if (AR.mode === 'xr' && AR.isPlacing()) return AR.place();
+    if (mode !== 'explore') return;
+    const p = pick(px,py);
+    if (!p) return closePanel();
+    const r = identify(p[0],p[2]); open(r.type, r.id);
+  }
+
+  /* ---------- gerakan sentuh / mouse ---------- */
+  function gestures() {
+    const el = $('#gesture'), pts = new Map();
+    let start = null, multi = false;
+    el.addEventListener('pointerdown', e => {
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      pts.set(e.pointerId, { x:e.clientX, y:e.clientY, pan: e.button === 2 || e.shiftKey });
+      if (pts.size === 1) { start = { x:e.clientX, y:e.clientY, t:e.timeStamp, moved:false }; multi = false; } else multi = true;
+    });
+    const pan = (dx,dy) => {
+      const k = 2*goal.dist*Math.tan(FOV/2)/viewH, s = Math.sin(goal.yaw), c = Math.cos(goal.yaw);
+      goal.tx = U.clamp(goal.tx - (c*dx + s*dy*1.3)*k, -12, 12);
+      goal.tz = U.clamp(goal.tz - (-s*dx + c*dy*1.3)*k, -9, 9);
+    };
+    const zoom = k => { goal.dist = U.clamp(goal.dist*k, 4, 130); };
+    el.addEventListener('pointermove', e => {
+      const p = pts.get(e.pointerId); if (!p) return;
+      const prev = [...pts.values()].map(q => ({ x:q.x, y:q.y }));
+      const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+      if (start && Math.hypot(e.clientX-start.x, e.clientY-start.y) > 9) start.moved = true;
+      if (pts.size === 1) {
+        if (!start || !start.moved) return;
+        if (AR.mode === 'xr') AR.rotate(dx*0.012);
+        else if (AR.mode === 'cam') { goal.ox += dx*2/viewW; goal.oy -= dy*2/viewH; cam.ox = goal.ox; cam.oy = goal.oy; }
+        else if (p.pan) pan(dx,dy);
+        else { goal.yaw -= dx*0.0075; goal.pitch = U.clamp(goal.pitch + dy*0.006, 0.16, 1.5); }
+      } else if (pts.size === 2) {
+        const q = [...pts.values()];
+        const d0 = Math.hypot(prev[0].x-prev[1].x, prev[0].y-prev[1].y), d1 = Math.hypot(q[0].x-q[1].x, q[0].y-q[1].y);
+        let tw = Math.atan2(q[1].y-q[0].y, q[1].x-q[0].x) - Math.atan2(prev[1].y-prev[0].y, prev[1].x-prev[0].x);
+        tw = Math.atan2(Math.sin(tw), Math.cos(tw));
+        const mx = (q[0].x+q[1].x-prev[0].x-prev[1].x)/2, my = (q[0].y+q[1].y-prev[0].y-prev[1].y)/2;
+        const k = d0 > 10 && d1 > 10 ? d1/d0 : 1;
+        if (AR.mode === 'xr') { AR.scale(k); AR.rotate(-tw); }
+        else if (AR.mode === 'cam') { zoom(1/k); goal.yaw += tw; goal.pitch = U.clamp(goal.pitch + my*0.005, 0.1, 1.5); }
+        else { zoom(1/k); goal.yaw += tw; pan(mx,my); }
+      }
+    });
+    const up = e => {
+      if (!pts.delete(e.pointerId)) return;
+      if (!pts.size && start && !start.moved && !multi && e.type === 'pointerup' && e.timeStamp-start.t < 700) tap(e.clientX, e.clientY);
+    };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('contextmenu', e => e.preventDefault());
+    el.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(U.clamp(e.deltaY,-120,120)*0.0012)); }, { passive:false });
+    window.addEventListener('keydown', e => {
+      const k = e.key;
+      if (k === 'ArrowLeft') goal.yaw -= 0.15; else if (k === 'ArrowRight') goal.yaw += 0.15;
+      else if (k === 'ArrowUp') goal.pitch = U.clamp(goal.pitch+0.1,0.16,1.5); else if (k === 'ArrowDown') goal.pitch = U.clamp(goal.pitch-0.1,0.16,1.5);
+      else if (k === '+' || k === '=') zoom(0.85); else if (k === '-') zoom(1.18); else if (k === 'Escape') { closePanel(); $('#layers').hidden = true; $('#sheet').hidden = true; }
+    });
+  }
+
+  /* ---------- menu AR ---------- */
+  async function startAR() {
+    $('#start').hidden = true;
+    if (AR.xrSupported) {
+      try { await AR.startXR(); return; }
+      catch (e) { arSheet(`AR penuh gagal dibuka (${e.name}: ${e.message}).`); return; }
+    }
+    arSheet();
+  }
+  function arSheet(error) {
+    const info = AR.check(), sv = info.camera ? AR.sceneViewerURL() : null;
+    const why = [error, info.why].filter(Boolean).join(' ');
+    const s = $('#sheet');
+    s.innerHTML = `<div class="box welcome"><div class="big">📱</div><h2>Pilih cara melihat AR</h2>${why ? `<p>${esc(why)}</p>` : ''}<div class="col">
+      ${AR.xrSupported ? '<button class="btn warm" data-xr>🎯 AR Penuh: letakkan di meja/lantai</button>' : ''}
+      <button class="btn" data-camar ${info.camera ? '' : 'disabled'}>📷 AR Kamera Sederhana</button>
+      <small>Diorama ditampilkan di atas gambar kamera. Atur posisi dengan jari; tidak menempel otomatis pada meja.</small>
+      ${sv ? `<a class="btn alt" style="text-decoration:none" href="${sv}">🧊 Buka di Google AR</a><small>Menempel pada meja/lantai. Model diam tanpa tombol informasi.</small>` : ''}
+      <button class="btn ghost" data-close>Kembali ke peta 3D</button><small>Pemeriksaan: ${esc(info.detail)}</small></div></div>`;
+    s.hidden = false;
+    s.querySelector('[data-close]').onclick = () => { s.hidden = true; };
+    const x = s.querySelector('[data-xr]'); if (x) x.onclick = () => { s.hidden = true; AR.startXR().catch(e => arSheet(`AR penuh gagal dibuka (${e.name}: ${e.message}).`)); };
+    s.querySelector('[data-camar]').onclick = () => {
+      s.hidden = true;
+      AR.startCamera().catch(e => arSheet(AR.cameraError(e)));
+    };
+  }
+  function help() {
+    const s = $('#sheet');
+    s.innerHTML = `<div class="box welcome"><h2>Cara bermain</h2><p>🖐️ <b>Geser satu jari</b> untuk memutar peta.<br>🤏 <b>Cubit</b> untuk memperbesar atau memperkecil.<br>✌️ <b>Geser dua jari</b> untuk memindahkan peta.<br>
+      👆 <b>Ketuk gambar kecil, nama, atau tanah</b> untuk membaca informasi.<br>🖱️ Di laptop: seret, gulir roda tetikus, klik kanan untuk menggeser.</p>
+      <p><small>Wilayah dan nama tempat pada diorama adalah rekaan untuk belajar, bukan peta Indonesia yang sebenarnya. Skala tinggi dan ukuran benda diperbesar agar mudah dilihat.</small></p>
+      <div class="row"><button class="btn ghost" data-reset>Hapus bintang saya</button><button class="btn" data-close>Mengerti</button></div></div>`;
+    s.hidden = false;
+    s.querySelector('[data-close]').onclick = () => { s.hidden = true; };
+    s.querySelector('[data-reset]').onclick = () => { seen.clear(); store.set([]); progress(); items.forEach(o => o.el.classList.remove('seen')); s.hidden = true; toast('Bintang dihapus. Ayo jelajahi lagi!'); };
+  }
+
+  function bind() {
+    $('#chips').innerHTML = GROUPS.map(g => `<button data-g="${g.id}" class="${g.id === 'semua' ? 'on' : ''}">${g.ikon} ${g.nama}</button>`).join('');
+    $$('#chips button').forEach(b => b.onclick = () => setGroup(b.dataset.g));
+    $$('#modes [data-mode]').forEach(b => b.onclick = () => { setMode(b.dataset.mode); if (b.dataset.mode === 'explore') app.home(); });
+    $('#btnAR').onclick = startAR;
+    $('#btnLayers').onclick = () => { $('#layers').hidden = !$('#layers').hidden; };
+    $('#btnHelp').onclick = help;
+    for (const [id,key] of [['optLabel','label'],['optSpot','spot'],['optContour','contour'],['optElev','elev']])
+      $('#'+id).onchange = e => { app.opts[key] = e.target.checked; if (key === 'elev') $('#legend').hidden = !e.target.checked; };
+    $('#btnGLB').onclick = () => {
+      toast('Menyiapkan file GLB…');
+      setTimeout(() => {
+        const url = URL.createObjectURL(new Blob([D.exportGLB()], { type:'model/gltf-binary' }));
+        const a = document.createElement('a'); a.href = url; a.download = 'diorama-nusantara.glb'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }, 60);
+    };
+    $$('[data-cam]').forEach(b => b.onclick = () => {
+      const c = b.dataset.cam;
+      if (c === 'in') goal.dist = U.clamp(goal.dist*0.78,4,130); else if (c === 'out') goal.dist = U.clamp(goal.dist*1.28,4,130);
+      else if (c === 'left') goal.yaw -= Math.PI/6; else if (c === 'right') goal.yaw += Math.PI/6;
+      else if (c === 'up') goal.pitch = U.clamp(goal.pitch+0.22,0.16,1.5); else if (c === 'down') goal.pitch = U.clamp(goal.pitch-0.22,0.16,1.5);
+      else if (c === 'spin') { spin = !spin; b.classList.toggle('on',spin); }
+      else { setGroup('semua',false); closePanel(); app.home(); }
+    });
+    $$('[data-ar]').forEach(b => b.onclick = () => {
+      const c = b.dataset.ar, xr = AR.mode === 'xr';
+      if (c === 'bigger') xr ? AR.scale(1.2) : goal.dist = U.clamp(goal.dist/1.2,4,160);
+      else if (c === 'smaller') xr ? AR.scale(1/1.2) : goal.dist = U.clamp(goal.dist*1.2,4,160);
+      else if (c === 'left') xr ? AR.rotate(-Math.PI/8) : goal.yaw -= Math.PI/8;
+      else if (c === 'right') xr ? AR.rotate(Math.PI/8) : goal.yaw += Math.PI/8;
+      else goal.pitch = U.clamp(goal.pitch + (c === 'up' ? 0.15 : -0.15), 0.1, 1.5);
+    });
+    $$('[data-size]').forEach(b => b.onclick = () => AR.size(+b.dataset.size));
+    $('#arPlace').onclick = () => AR.toggle();
+    $('#arExit').onclick = () => AR.stop();
+    /* sentuhan pada antarmuka AR ditangani sendiri, bukan sebagai "select" WebXR */
+    $('#ui').addEventListener('beforexrselect', e => e.preventDefault());
+    const begin = m => { $('#start').hidden = true; setMode(m); };
+    $('#goExplore').onclick = () => begin('explore'); $('#goTour').onclick = () => begin('tour'); $('#goAR').onclick = startAR;
+    gestures();
+  }
+
+  /* ---------- siklus gambar ---------- */
+  app.resize = function () {
+    const dpr = Math.min(window.devicePixelRatio || 1, app.maxDPR);
+    viewW = window.innerWidth; viewH = window.innerHeight;
+    const c = $('#gl'), w = Math.round(viewW*dpr), h = Math.round(viewH*dpr);
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    items.forEach(o => o.w = 0);
+  };
+  app.maxDPR = 1.75;
+  let clock = 0, frames = 0, since = 0;
+  app.tick = function (now) {
+    const dt = lastT ? U.clamp((now-lastT)/1000, 0, 0.1) : 0.016; lastT = now; clock += dt;
+    renderer.update(clock);
+    if (spin) { if (AR.mode === 'xr') AR.rotate(dt*0.4); else goal.yaw += dt*0.3; }
+    /* turunkan resolusi bila perangkat lambat */
+    frames++; since += dt;
+    if (since > 4) { if (frames/since < 22 && app.maxDPR > 1) { app.maxDPR = 1; app.resize(); } frames = 0; since = 0; }
+    return dt;
+  };
+  app.afterRender = function (v, time, hideAll) {
+    lastView = v;
+    if (v) updateLabels(v, hideAll);
+    drawMini(time);
+  };
+  function loop(now) {
+    if (AR.mode === 'xr') { running = false; return; }
+    requestAnimationFrame(loop);
+    if (window.innerWidth !== viewW || window.innerHeight !== viewH) { app.resize(); setOffset(); }
+    const dt = app.tick(now), k = 1 - Math.exp(-dt*7);
+    for (const key in cam) cam[key] += (goal[key]-cam[key])*k;
+    const v = viewOf(cam, viewW, viewH, FOV);
+    Object.assign(v, { viewport:[0,0,renderer.canvas.width,renderer.canvas.height], clear:[0,0,0,0], opts:app.opts, marker:marker(), ground: AR.mode !== 'cam' });
+    renderer.render(v);
+    app.afterRender(v, now, !$('#start').hidden);
+  }
+  app.loop = () => { if (!running) { running = true; lastT = 0; requestAnimationFrame(loop); } };
+
+  function init() {
+    try { renderer = D.Renderer($('#gl')); }
+    catch (e) { $('#loading').textContent = '⚠️ ' + e.message; return; }
+    app.renderer = renderer;
+    AR = D.createAR(app); app.AR = AR;
+    bind(); progress();
+    setTimeout(() => {
+      try {
+        renderer.load(D.buildWorld(0));
+        buildLabels(); app.resize(); app.home(); Object.assign(cam, goal, { dist:goal.dist*1.25, yaw:goal.yaw-0.35 });
+        app.loop();
+        $('#loading').hidden = true; $$('#start button').forEach(b => b.disabled = false);
+        app.ready = true;
+      } catch (e) { console.error(e); $('#loading').textContent = '⚠️ Gagal menyusun diorama: ' + e.message; }
+    }, 60);
+    $('#gl').addEventListener('webglcontextlost', e => { e.preventDefault(); toast('Tampilan 3D terhenti. Memuat ulang…'); setTimeout(() => location.reload(), 1500); });
+  }
+  init();
+})(window.D);
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "Nusantara Mini — Diorama AR Bentang Alam",
+  "description": "Media pembelajaran IPAS interaktif berbasis diorama 3D & AR untuk mengenal bentang alam, kegiatan ekonomi masyarakat, dan pelestarian lingkungan Indonesia.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

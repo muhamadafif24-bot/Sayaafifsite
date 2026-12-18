@@ -1,0 +1,683 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --page: #efe8dd;
+  --ink: #303841;
+  --mute: rgba(48, 56, 65, 0.7);
+  --line: rgba(48, 56, 65, 0.14);
+  --surface: #e5ddd0;
+  --field: #f7f3eb;
+  --disc: #76abae;
+  --sun: #76abae;
+  --accent: #ff5722;
+  --accent-ink: #c93a0c;
+  --teal-ink: #2c5e61;
+  --display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --serif: 'Fraunces', Georgia, serif;
+  --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+
+:root.dark {
+  --page: #303841;
+  --ink: #efe8dd;
+  --mute: rgba(239, 232, 221, 0.72);
+  --line: rgba(239, 232, 221, 0.15);
+  --surface: #272e36;
+  --field: #39424d;
+  --disc: #76abae;
+  --sun: #76abae;
+  --accent: #ff5722;
+  --accent-ink: #ff7e55;
+  --teal-ink: #76abae;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--page);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100%;
+    overflow-x: hidden;
+    font-family: var(--sans);
+    background-color: var(--page);
+    color: var(--ink);
+  }
+}
+
+.font-display {
+  font-family: var(--display);
+}
+
+.font-editorial {
+  font-family: var(--serif);
+}
+
+.font-mono-num {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.marker-highlight {
+  background: linear-gradient(
+    transparent 52%,
+    var(--sun) 52%,
+    var(--sun) 92%,
+    transparent 92%
+  );
+  padding-inline: 0.08em;
+  color: inherit;
+}
+
+:root.dark .marker-highlight {
+  background: linear-gradient(
+    transparent 54%,
+    rgba(118, 171, 174, 0.88) 54%,
+    rgba(118, 171, 174, 0.88) 92%,
+    transparent 92%
+  );
+  color: #303841;
+  text-shadow: none;
+}
+
+.grab-ring {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.grab-ring::before,
+.grab-ring::after {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+  transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), opacity 0.18s ease;
+  opacity: 0;
+}
+
+.grab-ring::before {
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border: 1.5px solid #ffffff;
+  mix-blend-mode: difference;
+  transform: scale(0.6);
+}
+
+.grab-ring::after {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  background: #ffffff;
+  mix-blend-mode: difference;
+}
+
+.grab-ring[data-on='1']::before,
+.grab-ring[data-on='1']::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.grab-ring[data-held='1']::before {
+  transform: scale(0.62);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .grab-ring::before,
+  .grab-ring::after {
+    transition: none;
+  }
+}
+
+/* ============================================================
+   Diorama Nusantara Mini — Scoped View Styles
+   ============================================================ */
+.diorama-shell {
+  --d-ink: #303841;
+  --d-soft: #56626e;
+  --d-paper: rgba(239, 232, 221, 0.95);
+  --d-leaf: #303841;
+  --d-sea: #76abae;
+  --d-sun: #ff5722;
+  --d-warm: #ff5722;
+  --d-danger: #c93b35;
+  --d-shadow: 0 8px 28px rgba(48, 56, 65, 0.18);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  font-family: "Nunito", "Plus Jakarta Sans", ui-rounded, system-ui, sans-serif;
+  color: var(--d-ink);
+  background: radial-gradient(120% 90% at 50% 8%, #f8f4ec 0%, #efe8dd 48%, #76abae 100%);
+}
+
+.diorama-shell button {
+  font: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.diorama-shell #gl,
+.diorama-shell #cam,
+.diorama-shell #ar-backdrop,
+.diorama-shell #ui,
+.diorama-shell #gesture,
+.diorama-shell #labels {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.diorama-shell #cam,
+.diorama-shell #ar-backdrop {
+  display: none;
+  object-fit: cover;
+  background: #000;
+}
+
+.diorama-shell #ui {
+  pointer-events: none;
+  z-index: 2;
+}
+
+.diorama-shell #gesture {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+
+.diorama-shell #gesture:active {
+  cursor: grabbing;
+}
+
+.diorama-shell #labels {
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.diorama-shell .box {
+  background: var(--d-paper);
+  backdrop-filter: blur(12px);
+  border-radius: 22px;
+  box-shadow: var(--d-shadow);
+  pointer-events: auto;
+}
+
+.diorama-shell #top,
+.diorama-shell #chips,
+.diorama-shell #tools,
+.diorama-shell #modes {
+  position: fixed;
+  pointer-events: auto;
+}
+
+.diorama-shell #top {
+  top: calc(10px + var(--safe-t));
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 4;
+}
+
+.diorama-shell .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--d-paper);
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  box-shadow: var(--d-shadow);
+  margin-right: auto;
+  min-width: 0;
+}
+
+.diorama-shell .brand .logo {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #76abae, #303841);
+  font-size: 21px;
+}
+
+.diorama-shell .brand h1 {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.diorama-shell .brand p {
+  font-size: 11.5px;
+  color: var(--d-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.diorama-shell .pill {
+  background: var(--d-paper);
+  padding: 9px 13px;
+  border-radius: 999px;
+  box-shadow: var(--d-shadow);
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+}
+
+.diorama-shell .round {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--d-paper);
+  box-shadow: var(--d-shadow);
+  font-size: 19px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.diorama-shell #chips {
+  top: calc(64px + var(--safe-t));
+  left: 10px;
+  right: 10px;
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px 6px;
+  z-index: 3;
+}
+
+.diorama-shell #chips::-webkit-scrollbar {
+  display: none;
+}
+
+.diorama-shell #chips button {
+  flex: none;
+  background: var(--d-paper);
+  box-shadow: 0 3px 12px rgba(18, 55, 70, 0.14);
+  padding: 9px 14px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--d-ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: 0.15s;
+}
+
+.diorama-shell #chips button.on {
+  background: #303841;
+  color: #efe8dd;
+}
+
+.diorama-shell #tools {
+  left: 10px;
+  bottom: calc(16px + var(--safe-b));
+  display: flex;
+  flex-direction: row;
+  gap: 7px;
+  z-index: 3;
+}
+
+.diorama-shell #tools button,
+.diorama-shell .ar-tool-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: var(--d-paper);
+  box-shadow: var(--d-shadow);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--d-ink);
+  display: grid;
+  place-items: center;
+}
+
+.diorama-shell #tools button.on {
+  background: #ff5722;
+  color: #fff;
+}
+
+.diorama-shell #modes {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(10px + var(--safe-b));
+  display: flex;
+  gap: 5px;
+  padding: 6px;
+  background: var(--d-paper);
+  border-radius: 999px;
+  box-shadow: var(--d-shadow);
+  max-width: calc(100% - 16px);
+  z-index: 4;
+}
+
+.diorama-shell #modes button {
+  padding: 9px 13px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--d-ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.diorama-shell #modes button.on {
+  background: #303841;
+  color: #efe8dd;
+}
+
+.diorama-shell #modes button.ar {
+  background: #ff5722;
+  color: #fff;
+}
+
+/* 3D floating pins & labels */
+.diorama-shell .map-tag,
+.diorama-shell .map-spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  will-change: transform;
+  transition: opacity 0.14s;
+}
+
+.diorama-shell .map-tag {
+  background: rgba(239, 232, 221, 0.94);
+  color: var(--d-ink);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(48, 56, 65, 0.22);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+}
+
+.diorama-shell .map-tag.sel {
+  background: #ff5722;
+  color: #fff;
+  border-color: #efe8dd;
+  transform-origin: center;
+}
+
+.diorama-shell .map-spot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #efe8dd;
+  border: 2.5px solid #76abae;
+  box-shadow: 0 3px 12px rgba(48, 56, 65, 0.28);
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+}
+
+.diorama-shell .map-spot.seen {
+  border-color: #ff5722;
+  background: #fff3ee;
+}
+
+.diorama-shell .map-spot.sel {
+  background: #ff5722;
+  border-color: #efe8dd;
+  z-index: 3;
+}
+
+.diorama-shell .map-spot em {
+  position: absolute;
+  bottom: 108%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #303841;
+  color: #efe8dd;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 8px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: 0.12s;
+}
+
+.diorama-shell .map-spot:hover em,
+.diorama-shell .map-spot.sel em {
+  opacity: 1;
+}
+
+.diorama-shell .map-spot.small {
+  width: 15px;
+  height: 15px;
+  font-size: 0;
+  border-width: 2px;
+  background: #76abae;
+  border-color: #efe8dd;
+}
+
+.diorama-shell .map-spot.small.seen {
+  background: #ff5722;
+}
+
+.diorama-shell .off {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Action buttons inside diorama */
+.diorama-shell .btn {
+  padding: 11px 16px;
+  border-radius: 15px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #efe8dd;
+  background: #303841;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.diorama-shell .btn.alt {
+  background: #76abae;
+  color: #1f252c;
+}
+
+.diorama-shell .btn.warm {
+  background: #ff5722;
+  color: #fff;
+}
+
+.diorama-shell .btn.danger {
+  background: var(--d-danger);
+}
+
+.diorama-shell .btn.ghost {
+  background: #e1d9cb;
+  color: var(--d-ink);
+}
+
+.diorama-shell .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.diorama-shell #toast {
+  position: fixed;
+  top: calc(114px + var(--safe-t));
+  left: 50%;
+  transform: translate(-50%, -10px);
+  background: #303841;
+  color: #efe8dd;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 800;
+  opacity: 0;
+  transition: 0.25s;
+  z-index: 9;
+  pointer-events: none;
+  max-width: 90%;
+  text-align: center;
+}
+
+.diorama-shell #toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.diorama-shell #arbar {
+  display: none;
+}
+
+.diorama-shell .xronly,
+.diorama-shell .camonly {
+  display: none !important;
+}
+
+body.ar .diorama-shell {
+  background: transparent;
+}
+
+body.ar .diorama-shell #chips,
+body.ar .diorama-shell #tools,
+body.ar .diorama-shell #modes,
+body.ar .diorama-shell #legend,
+body.ar .diorama-shell #disaster-dock {
+  display: none !important;
+}
+
+body.ar .diorama-shell #arbar {
+  display: flex;
+}
+
+body.ar.xr .diorama-shell .xronly {
+  display: flex !important;
+}
+
+body.ar.cam .diorama-shell .camonly,
+body.ar.backdrop .diorama-shell .camonly {
+  display: grid !important;
+}
+
+body.ar.cam .diorama-shell #cam {
+  display: block;
+}
+
+body.ar.backdrop .diorama-shell #ar-backdrop {
+  display: block;
+}
+
+@media (max-width: 760px) {
+  .diorama-shell #modes button {
+    padding: 8px 10px;
+    font-size: 12px;
+    gap: 4px;
+    flex-direction: column;
+  }
+  .diorama-shell #tools {
+    left: auto;
+    right: 8px;
+    top: calc(118px + var(--safe-t));
+    transform: none;
+    gap: 5px;
+  }
+  .diorama-shell #tools button {
+    width: 39px;
+    height: 39px;
+    border-radius: 13px;
+    font-size: 16px;
+  }
+  .diorama-shell #tools [data-cam="up"],
+  .diorama-shell #tools [data-cam="down"],
+  .diorama-shell #tools [data-cam="spin"] {
+    display: none;
+  }
+  .diorama-shell .brand {
+    padding: 5px 10px 5px 6px;
+  }
+  .diorama-shell .brand .logo {
+    width: 33px;
+    height: 33px;
+    font-size: 18px;
+  }
+  .diorama-shell .brand p {
+    display: none;
+  }
+  body.has-panel .diorama-shell #modes,
+  body.has-panel .diorama-shell #tools,
+  body.has-panel .diorama-shell #disaster-dock {
+    display: none;
+  }
+  body.has-card .diorama-shell #tools,
+  body.has-card .diorama-shell #chips,
+  body.has-card .diorama-shell #disaster-dock {
+    display: none;
+  }
+  .diorama-shell #toast {
+    top: calc(110px + var(--safe-t));
+  }
+}
+
+@media (max-height: 520px) and (min-width: 600px) {
+  .diorama-shell #chips {
+    top: calc(56px + var(--safe-t));
+  }
+  .diorama-shell #tools {
+    flex-direction: row;
+    top: auto;
+    bottom: calc(10px + var(--safe-b));
+    left: 10px;
+    transform: none;
+  }
+  .diorama-shell #tools [data-cam="up"],
+  .diorama-shell #tools [data-cam="down"] {
+    display: none;
+  }
+  .diorama-shell #modes {
+    left: auto;
+    right: 10px;
+    transform: none;
+  }
+}
